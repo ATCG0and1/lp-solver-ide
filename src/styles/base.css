@@ -76,6 +76,7 @@ button {
 .panel-frame {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
   min-height: 0;
   background: linear-gradient(180deg, var(--panel) 0%, var(--panel-3) 100%);
 }
