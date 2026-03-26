@@ -1,17 +1,10 @@
 import * as Tooltip from '@radix-ui/react-tooltip';
-
-const starterModel = `model ProductionPlan
-
-max: 60x1 + 40x2
-
-st:
-c1: x1 + x2 <= 6
-c2: 2x1 + x2 <= 9
-c3: 2x1 + 3x2 <= 16
-
-nonnegative: all`;
+import { useWorkspaceStore } from '../../stores/workspaceStore';
 
 export function EditorPane() {
+  const editorContent = useWorkspaceStore((state) => state.editorContent);
+  const setEditorContent = useWorkspaceStore((state) => state.setEditorContent);
+
   return (
     <section className="panel-frame panel-frame-editor">
       <header className="panel-header">
@@ -44,8 +37,9 @@ export function EditorPane() {
         <textarea
           aria-label="LP model editor"
           className="editor-placeholder mono"
-          defaultValue={starterModel}
+          onChange={(event) => setEditorContent(event.target.value)}
           spellCheck={false}
+          value={editorContent}
         />
       </div>
     </section>

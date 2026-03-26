@@ -1,12 +1,21 @@
 import * as ScrollArea from '@radix-ui/react-scroll-area';
 import * as Tabs from '@radix-ui/react-tabs';
 import clsx from 'clsx';
+import type { BottomPanelTab } from '../../domain/model/types';
 import { bottomPanelTabs } from '../layout/panelTabs';
+import { useLayoutStore } from '../../stores/layoutStore';
 
 export function BottomPanel() {
+  const bottomPanelTab = useLayoutStore((state) => state.bottomPanelTab);
+  const setBottomPanelTab = useLayoutStore((state) => state.setBottomPanelTab);
+
   return (
     <section className="panel-frame">
-      <Tabs.Root className="tab-root" defaultValue="problems">
+      <Tabs.Root
+        className="tab-root"
+        onValueChange={(value) => setBottomPanelTab(value as BottomPanelTab)}
+        value={bottomPanelTab}
+      >
         <div className="panel-header panel-header-tight">
           <div>
             <p className="eyebrow">Diagnostics</p>
