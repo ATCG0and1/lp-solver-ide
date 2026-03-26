@@ -32,7 +32,7 @@ export const useRunStore = create<RunState>((set) => ({
     set({
       result,
       solveStatus: result?.status ?? 'IDLE',
-      currentStep: 0,
+      currentStep: result?.history.length ? result.history.length - 1 : 0,
       problems: result?.parseErrors ?? [],
       runLogs: result?.logs ?? [],
     }),

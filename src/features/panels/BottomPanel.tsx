@@ -2,6 +2,9 @@ import * as ScrollArea from '@radix-ui/react-scroll-area';
 import * as Tabs from '@radix-ui/react-tabs';
 import clsx from 'clsx';
 import type { BottomPanelTab } from '../../domain/model/types';
+import { HistoryTimeline } from '../history/HistoryTimeline';
+import { StepInspector } from '../history/StepInspector';
+import { TableauView } from '../history/TableauView';
 import { bottomPanelTabs } from '../layout/panelTabs';
 import { ProblemsPanel } from './ProblemsPanel';
 import { RunLogPanel } from './RunLogPanel';
@@ -43,6 +46,15 @@ export function BottomPanel() {
                   <ProblemsPanel />
                 ) : tab.value === 'run-log' ? (
                   <RunLogPanel />
+                ) : tab.value === 'tableau' ? (
+                  <div className="panel-body panel-body-compact">
+                    <TableauView />
+                  </div>
+                ) : tab.value === 'history' ? (
+                  <div className="history-layout">
+                    <HistoryTimeline />
+                    <StepInspector />
+                  </div>
                 ) : (
                   <div className="panel-body panel-body-compact">
                     <div className="terminal-line terminal-line-strong">{tab.label}</div>
