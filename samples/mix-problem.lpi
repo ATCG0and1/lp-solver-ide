@@ -1,0 +1,9 @@
+model MixProblem
+
+min: 4x1 + 6x2
+
+st:
+c1: 3x1 + 2x2 >= 12
+c2: x1 + 4x2 >= 8
+
+nonnegative: all

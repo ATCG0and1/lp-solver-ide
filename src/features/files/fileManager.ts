@@ -43,10 +43,10 @@ c3: 2x1 + 3x2 <= 16
 nonnegative: all`,
   },
   {
-    id: 'blend-problem',
-    title: 'Blend Mix',
-    fileName: 'blend-mix.lpi',
-    content: `model BlendMix
+    id: 'mix-problem',
+    title: 'Mix Problem',
+    fileName: 'mix-problem.lpi',
+    content: `model MixProblem
 
 min: 4x1 + 6x2
 
@@ -54,19 +54,19 @@ st:
 c1: 3x1 + 2x2 >= 12
 c2: x1 + 4x2 >= 8
 
-nonnegative: all`,
+    nonnegative: all`,
   },
   {
-    id: 'phase-one-demo',
-    title: 'Phase I Demo',
-    fileName: 'phase-one-demo.lpi',
-    content: `model PhaseOneDemo
+    id: 'infeasible-demo',
+    title: 'Infeasible Demo',
+    fileName: 'infeasible-demo.lpi',
+    content: `model InfeasibleDemo
 
-max: x1 + x2
+max: x1
 
 st:
-c1: x1 + x2 = 4
-c2: x1 - x2 >= 1
+c1: x1 <= 1
+c2: x1 >= 3
 
 nonnegative: all`,
   },

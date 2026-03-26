@@ -1,0 +1,9 @@
+model InfeasibleDemo
+
+max: x1
+
+st:
+c1: x1 <= 1
+c2: x1 >= 3
+
+nonnegative: all

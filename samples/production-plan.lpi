@@ -1,0 +1,10 @@
+model ProductionPlan
+
+max: 60x1 + 40x2
+
+st:
+c1: x1 + x2 <= 6
+c2: 2x1 + x2 <= 9
+c3: 2x1 + 3x2 <= 16
+
+nonnegative: all
