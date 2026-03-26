@@ -3,6 +3,8 @@ import * as Tabs from '@radix-ui/react-tabs';
 import clsx from 'clsx';
 import type { BottomPanelTab } from '../../domain/model/types';
 import { bottomPanelTabs } from '../layout/panelTabs';
+import { ProblemsPanel } from './ProblemsPanel';
+import { RunLogPanel } from './RunLogPanel';
 import { useLayoutStore } from '../../stores/layoutStore';
 
 export function BottomPanel() {
@@ -37,13 +39,19 @@ export function BottomPanel() {
           <Tabs.Content key={tab.value} className="tab-content" value={tab.value}>
             <ScrollArea.Root className="scroll-root">
               <ScrollArea.Viewport className="scroll-viewport">
-                <div className="panel-body panel-body-compact">
-                  <div className="terminal-line terminal-line-strong">{tab.label}</div>
-                  <div className="terminal-line">{tab.description}</div>
-                  <div className="terminal-line">
-                    IDE wiring continues in the next tasks.
+                {tab.value === 'problems' ? (
+                  <ProblemsPanel />
+                ) : tab.value === 'run-log' ? (
+                  <RunLogPanel />
+                ) : (
+                  <div className="panel-body panel-body-compact">
+                    <div className="terminal-line terminal-line-strong">{tab.label}</div>
+                    <div className="terminal-line">{tab.description}</div>
+                    <div className="terminal-line">
+                      IDE wiring continues in the next tasks.
+                    </div>
                   </div>
-                </div>
+                )}
               </ScrollArea.Viewport>
               <ScrollArea.Scrollbar className="scrollbar" orientation="vertical">
                 <ScrollArea.Thumb className="scrollbar-thumb" />

@@ -1,22 +1,56 @@
-import Editor, { type BeforeMount } from '@monaco-editor/react';
-import * as Tooltip from '@radix-ui/react-tooltip';
+import Editor, { type BeforeMount, type Monaco, type OnMount } from '@monaco-editor/react';
+import { useRef } from 'react';
+import type { editor as MonacoEditor } from 'monaco-editor';
 import { loadSampleDocument, saveFile, saveFileAs } from '../files/fileManager';
 import { useRecentFilesStore } from '../files/recentFilesStore';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
+import { useRunStore } from '../../stores/runStore';
+import { runCurrentModel } from '../run/runCurrentModel';
 import { configureMonaco, setupMonaco } from './monacoSetup';
 import { LP_LANGUAGE_ID } from './lpLanguage';
 
 configureMonaco();
 
 export function EditorPane() {
+  const editorRef = useRef<MonacoEditor.IStandaloneCodeEditor | null>(null);
+  const monacoRef = useRef<Monaco | null>(null);
   const currentFileName = useWorkspaceStore((state) => state.currentFileName);
   const currentFilePath = useWorkspaceStore((state) => state.currentFilePath);
   const editorContent = useWorkspaceStore((state) => state.editorContent);
   const replaceDocument = useWorkspaceStore((state) => state.replaceDocument);
   const setEditorContent = useWorkspaceStore((state) => state.setEditorContent);
   const hydrateRecentFiles = useRecentFilesStore((state) => state.hydrateRecentFiles);
+  const startRun = useRunStore((state) => state.startRun);
+  const setResult = useRunStore((state) => state.setResult);
   const handleBeforeMount: BeforeMount = (monaco) => {
+    monacoRef.current = monaco;
     setupMonaco(monaco);
+  };
+  const handleMount: OnMount = (editor) => {
+    editorRef.current = editor;
+  };
+
+  const applyMarkers = (markers: Array<{ line: number; column?: number; message: string }>) => {
+    const editor = editorRef.current;
+    const monaco = monacoRef.current;
+    const model = editor?.getModel();
+
+    if (!editor || !monaco || !model) {
+      return;
+    }
+
+    monaco.editor.setModelMarkers(
+      model,
+      LP_LANGUAGE_ID,
+      markers.map((marker) => ({
+        startLineNumber: marker.line,
+        endLineNumber: marker.line,
+        startColumn: marker.column ?? 1,
+        endColumn: (marker.column ?? 1) + 1,
+        message: marker.message,
+        severity: monaco.MarkerSeverity.Error,
+      })),
+    );
   };
 
   const handleSave = async (saveAs = false) => {
@@ -44,6 +78,17 @@ export function EditorPane() {
       filePath: null,
     });
     await hydrateRecentFiles();
+  };
+
+  const handleRun = async () => {
+    applyMarkers([]);
+    startRun();
+    const result = await runCurrentModel(editorContent);
+    setResult(result);
+
+    if (result.status === 'PARSE_ERROR' && result.parseErrors) {
+      applyMarkers(result.parseErrors);
+    }
   };
 
   return (
@@ -75,27 +120,16 @@ export function EditorPane() {
           >
             Save As
           </button>
-          <Tooltip.Provider delayDuration={150}>
-            <Tooltip.Root>
-              <Tooltip.Trigger asChild>
-                <button className="primary-button" type="button">
-                  Run
-                </button>
-              </Tooltip.Trigger>
-              <Tooltip.Portal>
-                <Tooltip.Content className="tooltip-content" sideOffset={8}>
-                  Solver execution is wired in Task 9.
-                  <Tooltip.Arrow className="tooltip-arrow" />
-                </Tooltip.Content>
-              </Tooltip.Portal>
-            </Tooltip.Root>
-          </Tooltip.Provider>
+          <button className="primary-button" onClick={() => void handleRun()} type="button">
+            Run
+          </button>
         </div>
       </header>
       <div className="editor-surface">
         <Editor
           beforeMount={handleBeforeMount}
           defaultLanguage={LP_LANGUAGE_ID}
+          onMount={handleMount}
           onChange={(value) => setEditorContent(value ?? '')}
           options={{
             automaticLayout: true,
