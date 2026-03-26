@@ -198,6 +198,17 @@ button {
   background: rgb(255 255 255 / 0.02);
 }
 
+.nav-button {
+  width: 100%;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nav-button:hover {
+  background: rgb(255 255 255 / 0.05);
+}
+
 .nav-item-compact {
   gap: 2px;
   padding-block: 9px;
@@ -334,6 +345,13 @@ button {
   font-size: 12px;
 }
 
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .panel-resize-handle {
   position: relative;
   width: 3px;
@@ -400,6 +418,12 @@ button {
   fill: #17181b;
 }
 
+.empty-copy {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 @media (max-width: 980px) {
   .app-shell {
     padding: 8px;
@@ -416,5 +440,9 @@ button {
 
   .result-grid {
     grid-template-columns: 1fr;
+  }
+
+  .panel-actions {
+    justify-content: flex-start;
   }
 }

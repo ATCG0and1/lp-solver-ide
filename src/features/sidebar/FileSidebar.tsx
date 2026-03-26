@@ -1,14 +1,42 @@
+import { useEffect } from 'react';
 import * as ScrollArea from '@radix-ui/react-scroll-area';
-
-const recentFiles = [
-  'samples/production-plan.lpi',
-  'samples/transport-demo.lpi',
-  'scratch/infeasible-case.lpi',
-];
-
-const sampleModels = ['Production Plan', 'Diet Blend', 'Phase I Demo'];
+import { loadSampleDocument, openFile, sampleDocuments } from '../files/fileManager';
+import { useRecentFilesStore } from '../files/recentFilesStore';
+import { useWorkspaceStore } from '../../stores/workspaceStore';
 
 export function FileSidebar() {
+  const recentFiles = useRecentFilesStore((state) => state.recentFiles);
+  const hydrateRecentFiles = useRecentFilesStore((state) => state.hydrateRecentFiles);
+  const replaceDocument = useWorkspaceStore((state) => state.replaceDocument);
+
+  useEffect(() => {
+    void hydrateRecentFiles();
+  }, [hydrateRecentFiles]);
+
+  const handleOpen = async (path?: string) => {
+    const document = await openFile(path);
+
+    if (!document) {
+      return;
+    }
+
+    replaceDocument({
+      content: document.content,
+      fileName: document.name,
+      filePath: document.path,
+    });
+    await hydrateRecentFiles();
+  };
+
+  const handleLoadSample = (sampleId: string) => {
+    const sample = loadSampleDocument(sampleId);
+    replaceDocument({
+      content: sample.content,
+      fileName: sample.fileName,
+      filePath: null,
+    });
+  };
+
   return (
     <aside className="panel-frame">
       <header className="panel-header">
@@ -23,39 +51,54 @@ export function FileSidebar() {
             <section className="sidebar-section">
               <p className="section-label">Actions</p>
               <div className="action-grid">
-                <button className="ghost-button" type="button">
+                <button className="ghost-button" onClick={() => void handleOpen()} type="button">
                   Open
                 </button>
-                <button className="ghost-button" type="button">
-                  Save
-                </button>
-                <button className="ghost-button" type="button">
+                <button
+                  className="ghost-button"
+                  onClick={() => handleLoadSample(sampleDocuments[0].id)}
+                  type="button"
+                >
                   Sample
-                </button>
-                <button className="ghost-button" type="button">
-                  Run
                 </button>
               </div>
             </section>
 
             <section className="sidebar-section">
               <p className="section-label">Recent</p>
-              <ul className="nav-list">
-                {recentFiles.map((file) => (
-                  <li key={file} className="nav-item">
-                    <span className="nav-item-title">{file.split('/').at(-1)}</span>
-                    <span className="nav-item-meta">{file}</span>
-                  </li>
-                ))}
-              </ul>
+              {recentFiles.length > 0 ? (
+                <ul className="nav-list">
+                  {recentFiles.map((file) => (
+                    <li key={file.path}>
+                      <button
+                        className="nav-item nav-button"
+                        onClick={() => void handleOpen(file.path)}
+                        type="button"
+                      >
+                        <span className="nav-item-title">{file.name}</span>
+                        <span className="nav-item-meta">{file.path}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="empty-copy">No recent files yet.</p>
+              )}
             </section>
 
             <section className="sidebar-section">
               <p className="section-label">Samples</p>
               <ul className="nav-list">
-                {sampleModels.map((sample) => (
-                  <li key={sample} className="nav-item nav-item-compact">
-                    <span className="nav-item-title">{sample}</span>
+                {sampleDocuments.map((sample) => (
+                  <li key={sample.id}>
+                    <button
+                      className="nav-item nav-button nav-item-compact"
+                      onClick={() => handleLoadSample(sample.id)}
+                      type="button"
+                    >
+                      <span className="nav-item-title">{sample.title}</span>
+                      <span className="nav-item-meta">{sample.fileName}</span>
+                    </button>
                   </li>
                 ))}
               </ul>

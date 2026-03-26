@@ -18,6 +18,11 @@ interface WorkspaceState {
   editorContent: string;
   isDirty: boolean;
   recentFiles: RecentFileEntry[];
+  replaceDocument: (document: {
+    content: string;
+    fileName: string;
+    filePath?: string | null;
+  }) => void;
   setEditorContent: (content: string) => void;
   markSaved: (nextPath?: string | null) => void;
 }
@@ -36,6 +41,13 @@ export const useWorkspaceStore = create<WorkspaceState>((set) => ({
   editorContent: defaultEditorContent,
   isDirty: false,
   recentFiles: [],
+  replaceDocument: ({ content, fileName, filePath = null }) =>
+    set({
+      currentFilePath: filePath,
+      currentFileName: fileName,
+      editorContent: content,
+      isDirty: false,
+    }),
   setEditorContent: (editorContent) =>
     set((state) => ({
       editorContent,
