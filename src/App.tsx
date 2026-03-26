@@ -1,3 +1,5 @@
+import { AppShell } from './app/AppShell';
+
 export default function App() {
-  return <div>LP Solver IDE</div>;
+  return <AppShell />;
 }
