@@ -215,34 +215,15 @@ button {
 
 .editor-surface {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
+  height: 100%;
   min-height: 0;
 }
 
-.editor-gutter {
-  display: grid;
-  align-content: start;
-  gap: 6px;
-  padding: 16px 10px 16px 16px;
-  border-right: 1px solid var(--border);
-  color: #70757f;
-  font-size: 12px;
-  text-align: right;
-  user-select: none;
-  background: rgb(0 0 0 / 0.08);
-}
-
-.editor-placeholder {
-  width: 100%;
+.editor-surface > div,
+.editor-surface .monaco-editor,
+.editor-surface .overflow-guard {
+  height: 100%;
   min-height: 100%;
-  padding: 14px 16px;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font-size: 13px;
-  line-height: 1.6;
-  resize: none;
-  outline: none;
 }
 
 .result-grid {

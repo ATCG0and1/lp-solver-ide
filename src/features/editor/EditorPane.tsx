@@ -1,9 +1,17 @@
+import Editor, { type BeforeMount } from '@monaco-editor/react';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
+import { configureMonaco, setupMonaco } from './monacoSetup';
+import { LP_LANGUAGE_ID } from './lpLanguage';
+
+configureMonaco();
 
 export function EditorPane() {
   const editorContent = useWorkspaceStore((state) => state.editorContent);
   const setEditorContent = useWorkspaceStore((state) => state.setEditorContent);
+  const handleBeforeMount: BeforeMount = (monaco) => {
+    setupMonaco(monaco);
+  };
 
   return (
     <section className="panel-frame panel-frame-editor">
@@ -29,17 +37,20 @@ export function EditorPane() {
         </Tooltip.Provider>
       </header>
       <div className="editor-surface">
-        <div className="editor-gutter">
-          {Array.from({ length: 9 }, (_, index) => (
-            <span key={index + 1}>{index + 1}</span>
-          ))}
-        </div>
-        <textarea
-          aria-label="LP model editor"
-          className="editor-placeholder mono"
-          onChange={(event) => setEditorContent(event.target.value)}
-          spellCheck={false}
+        <Editor
+          beforeMount={handleBeforeMount}
+          defaultLanguage={LP_LANGUAGE_ID}
+          onChange={(value) => setEditorContent(value ?? '')}
+          options={{
+            automaticLayout: true,
+            fontSize: 13,
+            minimap: { enabled: false },
+            scrollBeyondLastLine: false,
+            wordWrap: 'off',
+          }}
+          theme="vs-dark"
           value={editorContent}
+          wrapperProps={{ 'aria-label': 'LP model editor' }}
         />
       </div>
     </section>
