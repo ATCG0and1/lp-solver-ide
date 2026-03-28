@@ -1,6 +1,20 @@
 import type { Monaco } from '@monaco-editor/react';
 
 export const LP_LANGUAGE_ID = 'lpdsl';
+export const LP_KEYWORDS = [
+  'MODEL',
+  'SETS',
+  'ENDSETS',
+  'DATA',
+  'ENDDATA',
+  'END',
+  'MAX',
+  'MIN',
+  '@SUM',
+  '@FOR',
+] as const;
+export const LP_KEYWORD_PATTERN = /\b(MODEL|SETS|ENDSETS|DATA|ENDDATA|END|MAX|MIN)\b|@(?:SUM|FOR)\b/i;
+export const LP_COMMENT_PATTERN = /(?:!|\/\/|#).*$/;
 
 let languageRegistered = false;
 
@@ -14,28 +28,23 @@ export function registerLpLanguage(monaco: Monaco) {
   monaco.languages.register({ id: LP_LANGUAGE_ID });
   monaco.languages.setLanguageConfiguration(LP_LANGUAGE_ID, {
     comments: {
-      lineComment: '#',
+      lineComment: '//',
     },
-    brackets: [
-      ['(', ')'],
-      ['[', ']'],
-    ],
-    autoClosingPairs: [
-      { open: '(', close: ')' },
-      { open: '[', close: ']' },
-    ],
+    brackets: [['(', ')']],
+    autoClosingPairs: [{ open: '(', close: ')' }],
   });
 
   monaco.languages.setMonarchTokensProvider(LP_LANGUAGE_ID, {
     tokenizer: {
       root: [
-        [/#.*$/, 'comment'],
-        [/\/\/.*$/, 'comment'],
-        [/\b(model|max|min|st|nonnegative|all)\b/, 'keyword'],
-        [/(<=|>=|=|\+|-)/, 'operator'],
-        [/\d+(?:\/\d+)?(?:\.\d+)?/, 'number'],
-        [/[a-zA-Z_]\w*(?=\s*:)/, 'type.identifier'],
-        [/[a-zA-Z_]\w*/, 'identifier'],
+        [LP_COMMENT_PATTERN, 'comment'],
+        [/@(?:SUM|FOR)\b/i, 'keyword'],
+        [LP_KEYWORD_PATTERN, 'keyword'],
+        [/(<=|>=|=|\+|-|\*)/, 'operator'],
+        [/[\(\),\/;]/, 'delimiter.bracket'],
+        [/\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)?/, 'number'],
+        [/[A-Za-z_]\w*(?=\s*:)/, 'type.identifier'],
+        [/[A-Za-z_]\w*/, 'identifier'],
         [/[:]/, 'delimiter'],
       ],
     },

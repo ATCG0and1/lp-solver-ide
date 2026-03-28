@@ -23,6 +23,7 @@ export function normalizeLpModel(model: InternalLPModel): NormalizedLpModel {
   const constraintRows: Fraction[][] = [];
   const basisCols: number[] = [];
   const artificialCols: number[] = [];
+  const rowMultipliers: Array<1 | -1> = [];
 
   const appendColumn = (label: string) => {
     columnLabels.push(label);
@@ -35,6 +36,7 @@ export function normalizeLpModel(model: InternalLPModel): NormalizedLpModel {
     let relation = model.constraintTypes[index];
     let rightHandSide = new Fraction(model.b[index]);
     const row = model.A[index].map((coefficient) => new Fraction(coefficient));
+    let rowMultiplier: 1 | -1 = 1;
 
     while (row.length < columnLabels.length) {
       row.push(new Fraction(0));
@@ -43,6 +45,7 @@ export function normalizeLpModel(model: InternalLPModel): NormalizedLpModel {
     if (rightHandSide.compare(0) < 0) {
       relation = flipConstraint(relation);
       rightHandSide = rightHandSide.neg();
+      rowMultiplier = -1;
       for (let columnIndex = 0; columnIndex < row.length; columnIndex += 1) {
         row[columnIndex] = row[columnIndex].neg();
       }
@@ -88,7 +91,12 @@ export function normalizeLpModel(model: InternalLPModel): NormalizedLpModel {
     row.push(rightHandSide);
     constraintRows.push(row);
     basisCols.push(basicColumn);
+    rowMultipliers.push(rowMultiplier);
   }
+
+  const structuralRows = constraintRows.map((row) =>
+    row.slice(0, -1).map((value) => new Fraction(value)),
+  );
 
   return {
     model,
@@ -97,7 +105,9 @@ export function normalizeLpModel(model: InternalLPModel): NormalizedLpModel {
     objectiveCoefficients,
     columnLabels,
     constraintRows,
+    structuralRows,
     basisCols,
     artificialCols,
+    rowMultipliers,
   };
 }

@@ -8,6 +8,8 @@ export interface NormalizedLpModel {
   objectiveCoefficients: Fraction[];
   columnLabels: string[];
   constraintRows: Fraction[][];
+  structuralRows: Fraction[][];
   basisCols: number[];
   artificialCols: number[];
+  rowMultipliers: Array<1 | -1>;
 }

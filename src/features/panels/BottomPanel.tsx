@@ -1,18 +1,54 @@
 import * as ScrollArea from '@radix-ui/react-scroll-area';
 import * as Tabs from '@radix-ui/react-tabs';
 import clsx from 'clsx';
+import { X } from 'lucide-react';
+import { lazy, Suspense } from 'react';
 import type { BottomPanelTab } from '../../domain/model/types';
-import { HistoryTimeline } from '../history/HistoryTimeline';
-import { StepInspector } from '../history/StepInspector';
-import { TableauView } from '../history/TableauView';
 import { bottomPanelTabs } from '../layout/panelTabs';
 import { ProblemsPanel } from './ProblemsPanel';
 import { RunLogPanel } from './RunLogPanel';
 import { useLayoutStore } from '../../stores/layoutStore';
 
+const LazyHistoryTimeline = lazy(async () => {
+  const module = await import('../history/HistoryTimeline');
+  return { default: module.HistoryTimeline };
+});
+
+const LazyStepInspector = lazy(async () => {
+  const module = await import('../history/StepInspector');
+  return { default: module.StepInspector };
+});
+
+const LazyTableauView = lazy(async () => {
+  const module = await import('../history/TableauView');
+  return { default: module.TableauView };
+});
+
 export function BottomPanel() {
   const bottomPanelTab = useLayoutStore((state) => state.bottomPanelTab);
   const setBottomPanelTab = useLayoutStore((state) => state.setBottomPanelTab);
+  const hideBottomPanel = useLayoutStore((state) => state.hideBottomPanel);
+
+  function renderTabContent(tabValue: BottomPanelTab) {
+    switch (tabValue) {
+      case 'problems':
+        return <ProblemsPanel />;
+      case 'output':
+        return <RunLogPanel />;
+      case 'tableau':
+        return (
+          <Suspense fallback={<PanelLoadingMessage message="正在加载单纯形表..." />}>
+            <div className="panel-body panel-body-compact simplex-workspace">
+              <LazyHistoryTimeline />
+              <LazyStepInspector />
+              <LazyTableauView />
+            </div>
+          </Suspense>
+        );
+      default:
+        return null;
+    }
+  }
 
   return (
     <section className="panel-frame">
@@ -21,11 +57,7 @@ export function BottomPanel() {
         onValueChange={(value) => setBottomPanelTab(value as BottomPanelTab)}
         value={bottomPanelTab}
       >
-        <div className="panel-header panel-header-tight">
-          <div>
-            <p className="eyebrow">Diagnostics</p>
-            <h2 className="panel-title">Bottom Panel</h2>
-          </div>
+        <div className="bottom-panel-header">
           <Tabs.List className="tab-list" aria-label="Bottom panel tabs">
             {bottomPanelTabs.map((tab) => (
               <Tabs.Trigger
@@ -37,36 +69,26 @@ export function BottomPanel() {
               </Tabs.Trigger>
             ))}
           </Tabs.List>
+          <div className="panel-actions bottom-panel-actions">
+            <button
+              aria-label="关闭底部面板"
+              className="icon-button"
+              onClick={() => hideBottomPanel()}
+              title="关闭底部面板"
+              type="button"
+            >
+              <X size={14} />
+            </button>
+          </div>
         </div>
         {bottomPanelTabs.map((tab) => (
           <Tabs.Content key={tab.value} className="tab-content" value={tab.value}>
-            <ScrollArea.Root className="scroll-root">
-              <ScrollArea.Viewport className="scroll-viewport">
-                {tab.value === 'problems' ? (
-                  <ProblemsPanel />
-                ) : tab.value === 'run-log' ? (
-                  <RunLogPanel />
-                ) : tab.value === 'tableau' ? (
-                  <div className="panel-body panel-body-compact">
-                    <TableauView />
-                  </div>
-                ) : tab.value === 'history' ? (
-                  <div className="history-layout">
-                    <HistoryTimeline />
-                    <StepInspector />
-                  </div>
-                ) : (
-                  <div className="panel-body panel-body-compact">
-                    <div className="terminal-line terminal-line-strong">{tab.label}</div>
-                    <div className="terminal-line">{tab.description}</div>
-                    <div className="terminal-line">
-                      IDE wiring continues in the next tasks.
-                    </div>
-                  </div>
-                )}
+            <ScrollArea.Root className="panel-scroll-root">
+              <ScrollArea.Viewport className="panel-scroll-viewport">
+                {renderTabContent(tab.value as BottomPanelTab)}
               </ScrollArea.Viewport>
-              <ScrollArea.Scrollbar className="scrollbar" orientation="vertical">
-                <ScrollArea.Thumb className="scrollbar-thumb" />
+              <ScrollArea.Scrollbar className="panel-scrollbar" orientation="vertical">
+                <ScrollArea.Thumb className="panel-scrollbar-thumb" />
               </ScrollArea.Scrollbar>
             </ScrollArea.Root>
           </Tabs.Content>
@@ -74,4 +96,8 @@ export function BottomPanel() {
       </Tabs.Root>
     </section>
   );
+}
+
+function PanelLoadingMessage({ message }: { message: string }) {
+  return <div className="panel-body panel-body-compact empty-copy">{message}</div>;
 }

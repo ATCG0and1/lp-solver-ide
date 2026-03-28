@@ -1,6 +1,21 @@
 import { useRunStore } from '../../stores/runStore';
 import { clampStepIndex } from './historyNavigation';
 
+function getSnapshotStatusLabel(status: string) {
+  switch (status) {
+    case 'RUNNING':
+      return '运行中';
+    case 'OPTIMAL':
+      return '最优';
+    case 'INFEASIBLE':
+      return '不可行';
+    case 'UNBOUNDED':
+      return '无界';
+    default:
+      return status;
+  }
+}
+
 export function HistoryTimeline() {
   const result = useRunStore((state) => state.result);
   const currentStep = useRunStore((state) => state.currentStep);
@@ -10,11 +25,11 @@ export function HistoryTimeline() {
   const selectedStep = clampStepIndex(currentStep, maxStepIndex);
 
   if (history.length === 0) {
-    return <p className="empty-copy">History appears after a successful solve.</p>;
+    return <p className="empty-copy">成功求解后显示历史步骤。</p>;
   }
 
   return (
-    <div className="history-sidebar">
+    <div className="history-toolbar">
       <div className="history-controls">
         <button
           className="ghost-button"
@@ -22,32 +37,28 @@ export function HistoryTimeline() {
           onClick={() => setCurrentStep(clampStepIndex(selectedStep - 1, maxStepIndex))}
           type="button"
         >
-          Previous
+          上一步
         </button>
+        <select
+          className="history-select"
+          onChange={(event) => setCurrentStep(Number(event.target.value))}
+          value={selectedStep}
+        >
+          {history.map((snapshot, index) => (
+            <option key={`${snapshot.step}-${index}`} value={index}>
+              步骤 {snapshot.step} · 第 {snapshot.phase} 阶段 ·{' '}
+              {getSnapshotStatusLabel(snapshot.status)}
+            </option>
+          ))}
+        </select>
         <button
           className="ghost-button"
           disabled={selectedStep >= maxStepIndex}
           onClick={() => setCurrentStep(clampStepIndex(selectedStep + 1, maxStepIndex))}
           type="button"
         >
-          Next
+          下一步
         </button>
-      </div>
-
-      <div className="history-list">
-        {history.map((snapshot, index) => (
-          <button
-            key={`${snapshot.step}-${snapshot.description}`}
-            className={`history-step ${index === selectedStep ? 'is-active' : ''}`}
-            onClick={() => setCurrentStep(index)}
-            type="button"
-          >
-            <strong>Step {snapshot.step}</strong>
-            <span>
-              Phase {snapshot.phase} · {snapshot.status}
-            </span>
-          </button>
-        ))}
       </div>
     </div>
   );

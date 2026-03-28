@@ -1,13 +1,22 @@
 import { loader, type Monaco } from '@monaco-editor/react';
-import * as monaco from 'monaco-editor';
+import * as monaco from 'monaco-editor/esm/vs/editor/editor.api';
 import editorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
-import jsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker';
-import cssWorker from 'monaco-editor/esm/vs/language/css/css.worker?worker';
-import htmlWorker from 'monaco-editor/esm/vs/language/html/html.worker?worker';
-import tsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker';
+import 'monaco-editor/esm/vs/editor/contrib/contextmenu/browser/contextmenu.js';
+import 'monaco-editor/esm/vs/editor/contrib/gotoSymbol/browser/goToCommands.js';
+import 'monaco-editor/esm/vs/editor/contrib/gotoSymbol/browser/link/goToDefinitionAtPosition.js';
+import 'monaco-editor/esm/vs/editor/contrib/hover/browser/hoverContribution.js';
+import 'monaco-editor/esm/vs/editor/contrib/suggest/browser/suggestController.js';
+import 'monaco-editor/esm/vs/editor/contrib/wordHighlighter/browser/wordHighlighter.js';
+import { registerLpCompletion } from './lpCompletion';
+import { registerLpDefinition } from './lpDefinition';
+import { registerLpHover } from './lpHover';
 import { registerLpLanguage } from './lpLanguage';
+import { registerLpReferences } from './lpReferences';
+import { getMonacoWorkerKind } from './monacoRuntimePolicy';
+import { APP_THEMES, getMonacoThemeName } from '../../app/themeCatalog';
 
 let configured = false;
+let setupCompleted = false;
 
 export function configureMonaco() {
   if (configured) {
@@ -17,20 +26,9 @@ export function configureMonaco() {
   loader.config({ monaco });
   self.MonacoEnvironment = {
     getWorker(_, label) {
-      if (label === 'json') {
-        return new jsonWorker();
-      }
-
-      if (label === 'css' || label === 'scss' || label === 'less') {
-        return new cssWorker();
-      }
-
-      if (label === 'html' || label === 'handlebars' || label === 'razor') {
-        return new htmlWorker();
-      }
-
-      if (label === 'typescript' || label === 'javascript') {
-        return new tsWorker();
+      const workerKind = getMonacoWorkerKind(label);
+      if (workerKind === 'editor') {
+        return new editorWorker();
       }
 
       return new editorWorker();
@@ -40,5 +38,22 @@ export function configureMonaco() {
 }
 
 export function setupMonaco(monacoInstance: Monaco) {
+  if (setupCompleted) {
+    return;
+  }
+
+  APP_THEMES.forEach((theme) => {
+    monacoInstance.editor.defineTheme(getMonacoThemeName(theme.id), {
+      base: theme.monacoBase,
+      inherit: true,
+      rules: theme.monacoRules,
+      colors: theme.monacoColors,
+    });
+  });
   registerLpLanguage(monacoInstance);
+  registerLpCompletion(monacoInstance);
+  registerLpDefinition(monacoInstance);
+  registerLpHover(monacoInstance);
+  registerLpReferences(monacoInstance);
+  setupCompleted = true;
 }

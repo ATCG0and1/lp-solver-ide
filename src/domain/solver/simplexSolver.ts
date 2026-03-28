@@ -1,5 +1,11 @@
 import Fraction from 'fraction.js';
-import type { InternalLPModel, SolverResult, TableauSnapshot } from '../model/types';
+import type {
+  ConstraintSummary,
+  InternalLPModel,
+  SolveInfo,
+  SolverResult,
+  TableauSnapshot,
+} from '../model/types';
 import { normalizeLpModel } from './normalizeLpModel';
 
 function cloneFraction(value: Fraction) {
@@ -8,6 +14,20 @@ function cloneFraction(value: Fraction) {
 
 function cloneTableau(tableau: Fraction[][]) {
   return tableau.map((row) => row.map(cloneFraction));
+}
+
+function cloneOptionalFraction(value: Fraction | null) {
+  return value ? cloneFraction(value) : null;
+}
+
+function transposeMatrix(matrix: Fraction[][]) {
+  if (matrix.length === 0) {
+    return [];
+  }
+
+  return matrix[0].map((_, columnIndex) =>
+    matrix.map((row) => cloneFraction(row[columnIndex])),
+  );
 }
 
 function isZero(value: Fraction) {
@@ -20,6 +40,13 @@ function isNegative(value: Fraction) {
 
 function isPositive(value: Fraction) {
   return value.compare(0) > 0;
+}
+
+function countNonZeroMatrixEntries(matrix: Fraction[][]) {
+  return matrix.reduce(
+    (count, row) => count + row.reduce((rowCount, value) => rowCount + (isZero(value) ? 0 : 1), 0),
+    0,
+  );
 }
 
 function addScaledRow(target: Fraction[], source: Fraction[], factor: Fraction) {
@@ -52,10 +79,26 @@ function buildObjectiveRow(
   return objectiveRow;
 }
 
+function buildThetaValues(tableau: Fraction[][], enteringColumn: number) {
+  return tableau.slice(0, -1).map((row) => {
+    if (enteringColumn < 0) {
+      return null;
+    }
+
+    const coefficient = row[enteringColumn];
+    if (!isPositive(coefficient)) {
+      return null;
+    }
+
+    return row[row.length - 1].div(coefficient);
+  });
+}
+
 function createSnapshot(
   tableau: Fraction[][],
   basisCols: number[],
   columnLabels: string[],
+  objectiveCoefficients: Fraction[],
   phase: 1 | 2,
   status: TableauSnapshot['status'],
   step: number,
@@ -64,11 +107,11 @@ function createSnapshot(
   leavingVar = -1,
   pivotRow = -1,
   pivotCol = -1,
+  thetaValues: Array<Fraction | null> = [],
 ): TableauSnapshot {
-  const rowLabels = [
-    ...basisCols.map((columnIndex) => columnLabels[columnIndex] ?? `row-${columnIndex}`),
-    phase === 1 ? 'Phase I' : 'Objective',
-  ];
+  const rowLabels = basisCols.map((columnIndex) => columnLabels[columnIndex] ?? `row-${columnIndex}`);
+  const objectiveRow = tableau[tableau.length - 1];
+  const rhsValues = tableau.slice(0, -1).map((row) => cloneFraction(row[row.length - 1]));
 
   return {
     step,
@@ -80,8 +123,20 @@ function createSnapshot(
     leavingVar,
     pivotRow,
     pivotCol,
-    columnLabels: [...columnLabels, 'RHS'],
+    columnLabels: [...columnLabels],
     rowLabels,
+    objectiveCoefficients: objectiveCoefficients.map(cloneFraction),
+    basisCostValues: basisCols.map((columnIndex) =>
+      cloneFraction(objectiveCoefficients[columnIndex] ?? new Fraction(0)),
+    ),
+    rhsValues,
+    sigmaValues: objectiveRow.slice(0, -1).map(cloneFraction),
+    thetaValues:
+      thetaValues.length > 0
+        ? thetaValues.map(cloneOptionalFraction)
+        : rhsValues.map(() => null),
+    objectiveValue: cloneFraction(objectiveRow[objectiveRow.length - 1]),
+    objectiveRowLabel: 'σj',
     description,
   };
 }
@@ -175,6 +230,61 @@ function removeColumns(
     });
 }
 
+function removeMatrixRows(matrix: Fraction[][], rowsToRemove: number[]) {
+  rowsToRemove
+    .sort((left, right) => right - left)
+    .forEach((rowIndex) => {
+      matrix.splice(rowIndex, 1);
+    });
+}
+
+function removeMatrixColumns(matrix: Fraction[][], columnsToRemove: number[]) {
+  columnsToRemove
+    .sort((left, right) => right - left)
+    .forEach((columnIndex) => {
+      matrix.forEach((row) => row.splice(columnIndex, 1));
+    });
+}
+
+function solveSquareSystem(matrix: Fraction[][], rightHandSide: Fraction[]) {
+  const size = matrix.length;
+  const augmented = matrix.map((row, rowIndex) => [
+    ...row.map(cloneFraction),
+    cloneFraction(rightHandSide[rowIndex]),
+  ]);
+
+  for (let pivotIndex = 0; pivotIndex < size; pivotIndex += 1) {
+    let pivotRow = pivotIndex;
+    while (pivotRow < size && isZero(augmented[pivotRow][pivotIndex])) {
+      pivotRow += 1;
+    }
+
+    if (pivotRow >= size) {
+      throw new Error('Singular basis while solving dual prices.');
+    }
+
+    if (pivotRow !== pivotIndex) {
+      [augmented[pivotIndex], augmented[pivotRow]] = [augmented[pivotRow], augmented[pivotIndex]];
+    }
+
+    const pivotValue = augmented[pivotIndex][pivotIndex];
+    augmented[pivotIndex] = augmented[pivotIndex].map((value) => value.div(pivotValue));
+
+    for (let rowIndex = 0; rowIndex < size; rowIndex += 1) {
+      if (rowIndex === pivotIndex) {
+        continue;
+      }
+
+      const factor = augmented[rowIndex][pivotIndex];
+      if (!isZero(factor)) {
+        subtractScaledRow(augmented[rowIndex], augmented[pivotIndex], factor);
+      }
+    }
+  }
+
+  return augmented.map((row) => row[size]);
+}
+
 function phaseStatusFromResult(status: SolverResult['status']) {
   if (status === 'OPTIMAL') {
     return 'OPTIMAL' as const;
@@ -216,6 +326,128 @@ function extractSolution(
   return { solution, slackValues };
 }
 
+function extractReducedCosts(
+  objectiveRow: Fraction[],
+  columnLabels: string[],
+  variableNames: string[],
+  objectiveMultiplier: 1 | -1,
+) {
+  return Object.fromEntries(
+    variableNames.map((variableName) => {
+      const columnIndex = columnLabels.indexOf(variableName);
+      const reducedCost =
+        columnIndex >= 0
+          ? objectiveRow[columnIndex].mul(-objectiveMultiplier)
+          : new Fraction(0);
+
+      return [variableName, reducedCost];
+    }),
+  );
+}
+
+function extractShadowPrices(
+  model: InternalLPModel,
+  structuralRows: Fraction[][],
+  basisCols: number[],
+  rowOrigins: number[],
+  phaseTwoCoefficients: Fraction[],
+  objectiveMultiplier: 1 | -1,
+  rowMultipliers: Array<1 | -1>,
+) {
+  const zeroEntries = Object.fromEntries(
+    model.constraintLabels.map((label) => [label, new Fraction(0)]),
+  );
+
+  if (structuralRows.length === 0) {
+    return zeroEntries;
+  }
+
+  const basisMatrix = structuralRows.map((row) =>
+    basisCols.map((columnIndex) => cloneFraction(row[columnIndex])),
+  );
+  const basisCosts = basisCols.map((columnIndex) =>
+    cloneFraction(phaseTwoCoefficients[columnIndex] ?? new Fraction(0)),
+  );
+  const transformedDual = solveSquareSystem(transposeMatrix(basisMatrix), basisCosts);
+
+  transformedDual.forEach((dualValue, rowIndex) => {
+    const originalConstraintIndex = rowOrigins[rowIndex];
+    zeroEntries[model.constraintLabels[originalConstraintIndex]] = dualValue.mul(
+      objectiveMultiplier * rowMultipliers[originalConstraintIndex],
+    );
+  });
+
+  return zeroEntries;
+}
+
+function buildConstraintSummaries(
+  model: InternalLPModel,
+  solution: Record<string, Fraction>,
+  shadowPrices: Record<string, Fraction>,
+) {
+  return model.constraintLabels.map((label, index) => {
+    const leftHandSide = model.A[index].reduce((sum, coefficient, variableIndex) => {
+      const variableName = model.variableNames[variableIndex];
+      return sum.add(new Fraction(coefficient).mul(solution[variableName] ?? new Fraction(0)));
+    }, new Fraction(0));
+    const rightHandSide = new Fraction(model.b[index]);
+    const relation = model.constraintTypes[index];
+
+    let activityValue = new Fraction(0);
+    let status: ConstraintSummary['status'] = 'binding';
+
+    if (relation === '<=') {
+      activityValue = rightHandSide.sub(leftHandSide);
+      status = isZero(activityValue) ? 'binding' : 'slack';
+    } else if (relation === '>=') {
+      activityValue = leftHandSide.sub(rightHandSide);
+      status = isZero(activityValue) ? 'binding' : 'surplus';
+    }
+
+    return {
+      label,
+      relation,
+      activityValue,
+      shadowPrice: shadowPrices[label] ?? new Fraction(0),
+      status,
+    } satisfies ConstraintSummary;
+  });
+}
+
+function buildSolveInfo(
+  model: InternalLPModel,
+  history: TableauSnapshot[],
+  basisCols: number[],
+  columnLabels: string[],
+  tableau: Fraction[][],
+  artificialCount: number,
+): SolveInfo {
+  const iterationCount = history.filter(
+    (snapshot) => snapshot.enteringVar >= 0 && snapshot.leavingVar >= 0 && snapshot.pivotRow >= 0,
+  ).length;
+  const slackOrSurplusCount = columnLabels.filter(
+    (label) => label.startsWith('s') || label.startsWith('e'),
+  ).length;
+
+  return {
+    solverName: '内置单纯形求解器',
+    methodName: artificialCount > 0 ? '两阶段单纯形法' : '单纯形法',
+    usedPhaseOne: artificialCount > 0,
+    phaseCount: artificialCount > 0 ? 2 : 1,
+    iterationCount,
+    tableauCount: history.length,
+    decisionVariableCount: model.variableNames.length,
+    constraintCount: model.constraintLabels.length,
+    expandedVariableCount: columnLabels.length,
+    slackOrSurplusCount,
+    artificialVariableCount: artificialCount,
+    matrixNonZeroCount: countNonZeroMatrixEntries(model.A),
+    basisCount: basisCols.length,
+    tableauRowCount: tableau.length,
+    tableauColumnCount: tableau[0]?.length ?? 0,
+  };
+}
+
 interface SimplexContext {
   history: TableauSnapshot[];
   logs: string[];
@@ -226,6 +458,7 @@ function runSimplex(
   tableau: Fraction[][],
   basisCols: number[],
   columnLabels: string[],
+  objectiveCoefficients: Fraction[],
   phase: 1 | 2,
   context: SimplexContext,
   description: string,
@@ -235,6 +468,7 @@ function runSimplex(
       tableau,
       basisCols,
       columnLabels,
+      objectiveCoefficients,
       phase,
       'RUNNING',
       context.nextStep(),
@@ -252,10 +486,11 @@ function runSimplex(
           tableau,
           basisCols,
           columnLabels,
+          objectiveCoefficients,
           phase,
           'OPTIMAL',
           context.nextStep(),
-          phase === 1 ? 'Phase I objective satisfied.' : 'Optimal tableau reached.',
+          phase === 1 ? '第一阶段目标值已满足。' : '已到达最优单纯形表。',
         ),
       );
       return { status: 'OPTIMAL' as const, tableau, basisCols, columnLabels };
@@ -263,27 +498,31 @@ function runSimplex(
 
     const pivotRow = choosePivotRow(tableau, enteringColumn);
     if (pivotRow === -1) {
+      const thetaValues = buildThetaValues(tableau, enteringColumn);
       context.history.push(
         createSnapshot(
           tableau,
           basisCols,
           columnLabels,
+          objectiveCoefficients,
           phase,
           'UNBOUNDED',
           context.nextStep(),
-          `${columnLabels[enteringColumn]} can increase without bound.`,
+          `${columnLabels[enteringColumn]} 可无限增大，模型无界。`,
           enteringColumn,
           -1,
           -1,
           enteringColumn,
+          thetaValues,
         ),
       );
       return { status: 'UNBOUNDED' as const, tableau, basisCols, columnLabels };
     }
 
     const leavingColumn = basisCols[pivotRow];
+    const thetaValues = buildThetaValues(tableau, enteringColumn);
     context.logs.push(
-      `Phase ${phase}: ${columnLabels[enteringColumn]} enters, ${columnLabels[leavingColumn]} leaves.`,
+      `第 ${phase} 阶段：${columnLabels[enteringColumn]} 入基，${columnLabels[leavingColumn]} 出基。`,
     );
 
     pivotTableau(tableau, basisCols, pivotRow, enteringColumn);
@@ -292,14 +531,16 @@ function runSimplex(
         tableau,
         basisCols,
         columnLabels,
+        objectiveCoefficients,
         phase,
         'RUNNING',
         context.nextStep(),
-        `Pivot ${columnLabels[enteringColumn]} enters, ${columnLabels[leavingColumn]} leaves.`,
+        `${columnLabels[enteringColumn]} 入基，${columnLabels[leavingColumn]} 出基。`,
         enteringColumn,
         leavingColumn,
         pivotRow,
         enteringColumn,
+        thetaValues,
       ),
     );
   }
@@ -315,6 +556,8 @@ export function solveLp(model: InternalLPModel): SolverResult {
   const columnLabels = [...normalized.columnLabels];
   const basisCols = [...normalized.basisCols];
   const tableau = normalized.constraintRows.map((row) => row.map(cloneFraction));
+  const structuralRows = normalized.structuralRows.map((row) => row.map(cloneFraction));
+  const rowOrigins = model.constraintLabels.map((_, index) => index);
   const context: SimplexContext = { history, logs, nextStep };
 
   const phaseOneCoefficients = columnLabels.map((_, columnIndex) =>
@@ -331,14 +574,27 @@ export function solveLp(model: InternalLPModel): SolverResult {
       tableau,
       basisCols,
       columnLabels,
+      phaseOneCoefficients,
       1,
       context,
-      'Initial Phase I tableau.',
+      '第一阶段初始单纯形表。',
     );
 
     if (phaseOneResult.status !== 'OPTIMAL') {
       return {
         status: 'SOLVER_ERROR',
+        modelName: model.name,
+        objectiveSense: model.objectiveSense,
+        solveInfo: buildSolveInfo(
+          model,
+          history,
+          basisCols,
+          columnLabels,
+          tableau,
+          normalized.artificialCols.length,
+        ),
+        variableNames: model.variableNames,
+        constraintLabels: model.constraintLabels,
         history,
         logs,
       };
@@ -351,14 +607,27 @@ export function solveLp(model: InternalLPModel): SolverResult {
           tableau,
           basisCols,
           columnLabels,
+          phaseOneCoefficients,
           1,
           'INFEASIBLE',
           nextStep(),
-          'Phase I ended with a positive artificial objective, so the model is infeasible.',
+          '第一阶段人工目标值未归零，模型不可行。',
         ),
       );
       return {
         status: 'INFEASIBLE',
+        modelName: model.name,
+        objectiveSense: model.objectiveSense,
+        solveInfo: buildSolveInfo(
+          model,
+          history,
+          basisCols,
+          columnLabels,
+          tableau,
+          normalized.artificialCols.length,
+        ),
+        variableNames: model.variableNames,
+        constraintLabels: model.constraintLabels,
         history,
         logs,
       };
@@ -384,10 +653,11 @@ export function solveLp(model: InternalLPModel): SolverResult {
             tableau,
             basisCols,
             columnLabels,
+            phaseOneCoefficients,
             1,
             'RUNNING',
             nextStep(),
-            `Pivot ${columnLabels[replacementColumn]} enters to remove ${columnLabels[leavingColumn]}.`,
+            `为移除 ${columnLabels[leavingColumn]}，将 ${columnLabels[replacementColumn]} 换入基。`,
             replacementColumn,
             leavingColumn,
             rowIndex,
@@ -400,7 +670,14 @@ export function solveLp(model: InternalLPModel): SolverResult {
     }
 
     removeRows(tableau, basisCols, redundantRows);
+    removeMatrixRows(structuralRows, redundantRows);
+    redundantRows
+      .sort((left, right) => right - left)
+      .forEach((rowIndex) => {
+        rowOrigins.splice(rowIndex, 1);
+      });
     removeColumns(tableau, basisCols, columnLabels, normalized.artificialCols);
+    removeMatrixColumns(structuralRows, normalized.artificialCols);
   }
 
   const phaseTwoCoefficients = columnLabels.map(
@@ -422,22 +699,50 @@ export function solveLp(model: InternalLPModel): SolverResult {
     tableau,
     basisCols,
     columnLabels,
+    phaseTwoCoefficients,
     2,
     context,
     normalized.artificialCols.length > 0
-      ? 'Initial Phase II tableau.'
-      : 'Initial simplex tableau.',
+      ? '第二阶段初始单纯形表。'
+      : '初始单纯形表。',
   );
 
   if (phaseTwoResult.status === 'UNBOUNDED') {
     return {
       status: 'UNBOUNDED',
+      modelName: model.name,
+      objectiveSense: model.objectiveSense,
+      solveInfo: buildSolveInfo(
+        model,
+        history,
+        basisCols,
+        columnLabels,
+        tableau,
+        normalized.artificialCols.length,
+      ),
+      variableNames: model.variableNames,
+      constraintLabels: model.constraintLabels,
       history,
       logs,
     };
   }
 
   const objectiveValue = tableau[tableau.length - 1][tableau[tableau.length - 1].length - 1];
+  const reducedCosts = extractReducedCosts(
+    tableau[tableau.length - 1],
+    columnLabels,
+    model.variableNames,
+    normalized.objectiveMultiplier,
+  );
+  const shadowPrices = extractShadowPrices(
+    model,
+    structuralRows,
+    basisCols,
+    rowOrigins,
+    phaseTwoCoefficients,
+    normalized.objectiveMultiplier,
+    normalized.rowMultipliers,
+  );
   const adjustedObjectiveValue =
     normalized.objectiveMultiplier === 1 ? objectiveValue : objectiveValue.neg();
   const { solution, slackValues } = extractSolution(
@@ -446,12 +751,29 @@ export function solveLp(model: InternalLPModel): SolverResult {
     columnLabels,
     model.variableNames,
   );
+  const constraintSummaries = buildConstraintSummaries(model, solution, shadowPrices);
+  const solveInfo = buildSolveInfo(
+    model,
+    history,
+    basisCols,
+    columnLabels,
+    tableau,
+    normalized.artificialCols.length,
+  );
 
   return {
     status: 'OPTIMAL',
+    modelName: model.name,
+    objectiveSense: model.objectiveSense,
+    solveInfo,
+    variableNames: model.variableNames,
+    constraintLabels: model.constraintLabels,
     objectiveValue: adjustedObjectiveValue,
     solution,
+    reducedCosts,
+    shadowPrices,
     slackValues,
+    constraintSummaries,
     history,
     logs,
   };
