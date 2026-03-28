@@ -1,12 +1,191 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>LP Solver IDE</title>
+    <title>线性规划工作台</title>
+    <script>
+      try {
+        const allowedThemeIds = [
+          'graphite-workshop',
+          'blueprint-steel',
+          'carbon-amber',
+          'olive-foundry',
+          'ivory-ledger',
+        ];
+        const storedThemeId = localStorage.getItem('lp-solver-ide.theme');
+        const themeId = allowedThemeIds.includes(storedThemeId)
+          ? storedThemeId
+          : 'graphite-workshop';
+        document.documentElement.dataset.appTheme = themeId;
+      } catch {}
+    </script>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+      }
+
+      #root {
+        width: 100%;
+        height: 100%;
+      }
+
+      #boot-shell {
+        display: grid;
+        place-items: center;
+        width: 100%;
+        height: 100%;
+        background:
+          radial-gradient(circle at top right, rgb(58 122 254 / 0.16), transparent 28%),
+          #1b1d23;
+        color: #d4d4d4;
+      }
+
+      html[data-app-theme='blueprint-steel'] {
+        color-scheme: dark;
+        background: #0f1720;
+      }
+
+      html[data-app-theme='blueprint-steel'] #boot-shell {
+        background:
+          radial-gradient(circle at top right, rgb(79 179 255 / 0.18), transparent 28%),
+          #0f1720;
+        color: #d6dee6;
+      }
+
+      html[data-app-theme='carbon-amber'] {
+        color-scheme: dark;
+        background: #111110;
+      }
+
+      html[data-app-theme='carbon-amber'] #boot-shell {
+        background:
+          radial-gradient(circle at top right, rgb(224 165 79 / 0.16), transparent 28%),
+          #111110;
+        color: #dfd5c6;
+      }
+
+      html[data-app-theme='ivory-ledger'] {
+        color-scheme: light;
+        background: #f0ece4;
+      }
+
+      html[data-app-theme='ivory-ledger'] #boot-shell {
+        background:
+          radial-gradient(circle at top right, rgb(64 100 81 / 0.14), transparent 28%),
+          #f0ece4;
+        color: #252521;
+      }
+
+      html[data-app-theme='olive-foundry'] {
+        color-scheme: dark;
+        background: #10140f;
+      }
+
+      html[data-app-theme='olive-foundry'] #boot-shell {
+        background:
+          radial-gradient(circle at top right, rgb(155 196 107 / 0.14), transparent 28%),
+          #10140f;
+        color: #d6ddd0;
+      }
+
+      .boot-shell-card {
+        display: grid;
+        gap: 8px;
+        min-width: min(360px, calc(100vw - 32px));
+        padding: 16px 18px;
+        border: 1px solid #33353b;
+        background: rgb(37 37 38 / 0.94);
+        box-shadow: 0 16px 48px rgb(0 0 0 / 0.24);
+      }
+
+      html[data-app-theme='ivory-ledger'] .boot-shell-card {
+        border-color: #c7beb0;
+        background: rgb(248 244 236 / 0.95);
+        box-shadow: 0 16px 48px rgb(64 56 42 / 0.12);
+      }
+
+      .boot-shell-title {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .boot-shell-copy {
+        margin: 0;
+        color: #9da1aa;
+        font-size: 12px;
+      }
+
+      html[data-app-theme='ivory-ledger'] .boot-shell-copy {
+        color: #655f56;
+      }
+
+      .boot-shell-progress {
+        position: relative;
+        height: 2px;
+        overflow: hidden;
+        background: rgb(255 255 255 / 0.08);
+      }
+
+      .boot-shell-progress::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        width: 35%;
+        background: #3a7afe;
+        animation: boot-progress 1.2s ease-in-out infinite;
+      }
+
+      html[data-app-theme='blueprint-steel'] .boot-shell-progress::after {
+        background: #4fb3ff;
+      }
+
+      html[data-app-theme='carbon-amber'] .boot-shell-progress::after {
+        background: #e0a54f;
+      }
+
+      html[data-app-theme='olive-foundry'] .boot-shell-progress::after {
+        background: #9bc46b;
+      }
+
+      html[data-app-theme='ivory-ledger'] .boot-shell-progress::after {
+        background: #406451;
+      }
+
+      @keyframes boot-progress {
+        0% {
+          transform: translateX(-130%);
+        }
+
+        100% {
+          transform: translateX(330%);
+        }
+      }
+    </style>
   </head>
-  <body>
-    <div id="root"></div>
+  <body class="bg-[#0A0A0A] text-neutral-300 antialiased font-sans flex h-screen overflow-hidden">
+    <div id="root">
+      <div id="boot-shell" aria-live="polite">
+        <div class="boot-shell-card">
+          <p class="boot-shell-title">线性规划工作台</p>
+          <p class="boot-shell-copy">正在启动线性规划工作台...</p>
+          <div class="boot-shell-progress" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      window.__LP_STARTUP_METRICS__ = {
+        'boot-shell': performance.now(),
+      };
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
