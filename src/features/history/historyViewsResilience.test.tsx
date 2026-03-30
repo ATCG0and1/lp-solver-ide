@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { SolverResult, TableauSnapshot } from '../../domain/model/types';
 import { useRunStore } from '../../stores/runStore';
 import { StepInspector } from './StepInspector';
-import { TableauView } from './TableauView';
+import { getTableauSigmaToneClass, TableauView } from './TableauView';
 
 function createMalformedHistoryResult(): SolverResult {
   return {
@@ -100,5 +100,11 @@ describe('history view resilience', () => {
 
     expect(render).not.toThrow();
     expect(render()).toContain('暂无步骤详情');
+  });
+
+  it('maps sigma tones into semantic tableau classes', () => {
+    expect(getTableauSigmaToneClass(2)).toBe('tableau-value-positive');
+    expect(getTableauSigmaToneClass(-1)).toBe('tableau-value-negative');
+    expect(getTableauSigmaToneClass(0)).toBe('tableau-value-neutral');
   });
 });

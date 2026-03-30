@@ -4,14 +4,15 @@ import {
   DEFAULT_APP_THEME_ID,
   getThemeDefinition,
   getMonacoThemeName,
+  resolveAppThemeId,
 } from './themeCatalog';
 
 describe('themeCatalog', () => {
   it('ships three boutique workbench themes', () => {
     expect(APP_THEMES.map((theme) => theme.id)).toEqual([
-      'pitch-black',
-      'midnight-blue',
-      'minimal-light',
+      'zed-midnight',
+      'vercel-geist',
+      'rose-pine',
     ]);
   });
 
@@ -23,5 +24,10 @@ describe('themeCatalog', () => {
 
   it('derives Monaco theme ids from the application theme id', () => {
     expect(getMonacoThemeName(DEFAULT_APP_THEME_ID)).toMatch(/^lp-ide-/);
+  });
+
+  it('resolves legacy theme ids to the new flagship registry', () => {
+    expect(resolveAppThemeId('pitch-black')).toBe('zed-midnight');
+    expect(resolveAppThemeId('minimal-light')).toBe('vercel-geist');
   });
 });

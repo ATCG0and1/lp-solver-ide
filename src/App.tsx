@@ -1,13 +1,10 @@
-import { useEffect } from 'react';
 import { AppShell } from './app/AppShell';
-import { useSettingsStore } from './stores/settingsStore';
+import { ThemeProvider } from './app/ThemeProvider';
 
 export default function App() {
-  const themeId = useSettingsStore((state) => state.themeId);
-
-  useEffect(() => {
-    document.documentElement.dataset.appTheme = themeId;
-  }, [themeId]);
-
-  return <AppShell />;
+  return (
+    <ThemeProvider>
+      <AppShell />
+    </ThemeProvider>
+  );
 }

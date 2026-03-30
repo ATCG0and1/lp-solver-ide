@@ -9,7 +9,7 @@ import { useSettingsStore } from '../../stores/settingsStore';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { findDefinitionAtPosition } from './lpDefinition';
 import { LP_LANGUAGE_ID } from './lpLanguage';
-import { configureMonaco, setupMonaco } from './monacoSetup';
+import { configureMonaco, setupMonaco, syncMonacoTheme } from './monacoSetup';
 
 configureMonaco();
 
@@ -30,6 +30,7 @@ export function MonacoEditorSurface() {
   const handleBeforeMount: BeforeMount = (monaco) => {
     monacoRef.current = monaco;
     setupMonaco(monaco);
+    syncMonacoTheme(monaco, themeDefinition);
   };
 
   const handleMount: OnMount = (editor) => {
@@ -209,12 +210,12 @@ export function MonacoEditorSurface() {
     const monaco = monacoRef.current;
     if (editor) {
       editor.updateOptions({
-        fontFamily: themeDefinition.monoFont,
+        fontFamily: themeDefinition.tokens.monoFont,
       });
     }
 
     if (monaco) {
-      monaco.editor.setTheme(getMonacoThemeName(themeId));
+      syncMonacoTheme(monaco, themeDefinition);
     }
 
     (
@@ -222,7 +223,7 @@ export function MonacoEditorSurface() {
         __LP_EDITOR_THEME__?: string;
       }
     ).__LP_EDITOR_THEME__ = getMonacoThemeName(themeId);
-  }, [themeDefinition.monoFont, themeId]);
+  }, [themeDefinition, themeId]);
 
   useEffect(() => {
     return () => {
@@ -250,7 +251,7 @@ export function MonacoEditorSurface() {
       onChange={(value) => setEditorContent(value ?? '')}
       options={{
         automaticLayout: true,
-        fontFamily: themeDefinition.monoFont,
+        fontFamily: themeDefinition.tokens.monoFont,
         fontLigatures: true,
         fontSize: 13,
         lineHeight: 20,

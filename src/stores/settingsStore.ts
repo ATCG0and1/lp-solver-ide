@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import {
   APP_THEME_STORAGE_KEY,
   DEFAULT_APP_THEME_ID,
-  isAppThemeId,
+  resolveAppThemeId,
   type AppThemeId,
 } from '../app/themeCatalog';
 import type { DisplayMode } from '../domain/model/types';
@@ -24,7 +24,7 @@ function loadStoredThemeId(): AppThemeId {
 
   try {
     const rawThemeId = window.localStorage.getItem(APP_THEME_STORAGE_KEY);
-    return rawThemeId && isAppThemeId(rawThemeId) ? rawThemeId : DEFAULT_APP_THEME_ID;
+    return resolveAppThemeId(rawThemeId) ?? DEFAULT_APP_THEME_ID;
   } catch {
     return DEFAULT_APP_THEME_ID;
   }

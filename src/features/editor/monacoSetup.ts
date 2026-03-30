@@ -13,7 +13,8 @@ import { registerLpHover } from './lpHover';
 import { registerLpLanguage } from './lpLanguage';
 import { registerLpReferences } from './lpReferences';
 import { getMonacoWorkerKind } from './monacoRuntimePolicy';
-import { APP_THEMES, getMonacoThemeName } from '../../app/themeCatalog';
+import type { AppThemeDefinition } from '../../app/themeCatalog';
+import { getMonacoThemeName } from '../../app/themeCatalog';
 
 let configured = false;
 let setupCompleted = false;
@@ -42,18 +43,24 @@ export function setupMonaco(monacoInstance: Monaco) {
     return;
   }
 
-  APP_THEMES.forEach((theme) => {
-    monacoInstance.editor.defineTheme(getMonacoThemeName(theme.id), {
-      base: theme.monacoBase,
-      inherit: true,
-      rules: theme.monacoRules,
-      colors: theme.monacoColors,
-    });
-  });
   registerLpLanguage(monacoInstance);
   registerLpCompletion(monacoInstance);
   registerLpDefinition(monacoInstance);
   registerLpHover(monacoInstance);
   registerLpReferences(monacoInstance);
   setupCompleted = true;
+}
+
+export function syncMonacoTheme(monacoInstance: Monaco, theme: AppThemeDefinition) {
+  const themeName = getMonacoThemeName(theme.id);
+
+  monacoInstance.editor.defineTheme(themeName, {
+    base: theme.monacoBase,
+    inherit: true,
+    rules: theme.monacoRules,
+    colors: theme.monacoColors,
+  });
+  monacoInstance.editor.setTheme(themeName);
+
+  return themeName;
 }

@@ -1,4 +1,5 @@
 import { FolderOpen, Play, X } from 'lucide-react';
+import { LayoutGroup, motion } from 'framer-motion';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { markStartupMetric } from '../../app/startupMetrics';
 import { useIdeCommands } from '../../app/useIdeCommands';
@@ -18,6 +19,12 @@ const LazyRealtimeDiagnosticsBridge = lazy(async () => {
   const module = await import('./RealtimeDiagnosticsBridge');
   return { default: module.RealtimeDiagnosticsBridge };
 });
+
+const ACTIVE_TAB_SPRING = {
+  type: 'spring',
+  stiffness: 500,
+  damping: 35,
+} as const;
 
 export function EditorPane() {
   const currentFileName = useWorkspaceStore((state) => state.currentFileName);
@@ -64,51 +71,70 @@ export function EditorPane() {
   }, [centerView, shouldLoadEditor]);
 
   return (
-    <section className="panel-frame panel-frame-editor">
+    <section className="panel-frame panel-frame-editor editor-pane-shell">
       <div className="editor-chrome">
         <div className="editor-tab-strip">
-          <div className="editor-tab-list" role="tablist" aria-label="中心标签页">
+          <LayoutGroup id="editor-center-tabs">
+            <div className="editor-tab-list" role="tablist" aria-label="中心标签页">
             {openCenterTabs.map((tab) => {
               const label = getCenterTabLabel(tab, currentFileName);
               const isActive = centerView === tab;
+              const isClosable = openCenterTabs.length > 1;
 
               return (
-                <div
-                  aria-selected={isActive}
-                  className={`editor-tab ${isActive ? 'is-active' : ''}`.trim()}
-                  key={tab}
-                  onClick={() => setCenterView(tab)}
-                  role="tab"
-                  tabIndex={0}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      setCenterView(tab);
-                    }
-                  }}
-                >
-                  <span className="editor-tab-title">{label}</span>
-                  {tab === 'editor' && isDirty ? <span className="editor-tab-dirty">●</span> : null}
-                  <button
-                    aria-label={`关闭标签页：${label}`}
-                    className="editor-tab-close"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      closeCenterTab(tab);
+                <div className="editor-tab-shell" key={tab}>
+                  <div
+                    aria-selected={isActive}
+                    className={`editor-tab ui-pressable ${isActive ? 'is-active' : ''}`}
+                    onClick={() => setCenterView(tab)}
+                    role="tab"
+                    tabIndex={isActive ? 0 : -1}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        setCenterView(tab);
+                      }
                     }}
-                    type="button"
                   >
-                    <X size={12} />
-                  </button>
+                    {isActive ? (
+                      <motion.div
+                        className="editor-tab-highlight"
+                        layoutId="active-editor-tab"
+                        transition={ACTIVE_TAB_SPRING}
+                      />
+                    ) : null}
+                    <div className="editor-tab-content">
+                      <span className="editor-tab-title">{label}</span>
+                      {tab === 'editor' && isDirty ? (
+                        <span className="editor-tab-dirty" title="存在未保存修改">
+                          ●
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                  {isClosable ? (
+                    <button
+                      aria-label={`关闭标签页：${label}`}
+                      className={`editor-tab-close ui-pressable ${isActive ? 'is-visible' : ''}`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        closeCenterTab(tab);
+                      }}
+                      type="button"
+                    >
+                      <X size={12} />
+                    </button>
+                  ) : null}
                 </div>
               );
             })}
-          </div>
+            </div>
+          </LayoutGroup>
           {centerView === 'editor' ? (
             <div className="panel-actions">
               <button
                 aria-label="打开本地模型"
-                className="icon-button"
+                className="icon-button ui-pressable"
                 onClick={() => void openModel()}
                 title="打开本地模型"
                 type="button"
@@ -117,12 +143,12 @@ export function EditorPane() {
               </button>
               <button
                 aria-label="运行当前模型"
-                className="run-button run-button-icon"
+                className="run-button run-button-icon ui-pressable"
                 onClick={() => void runModel()}
                 title="运行当前模型"
                 type="button"
               >
-                <Play size={14} />
+                <Play size={14} fill="currentColor" />
               </button>
             </div>
           ) : null}
