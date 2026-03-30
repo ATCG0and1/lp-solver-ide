@@ -2,6 +2,7 @@ import { useRunStore } from '../../stores/runStore';
 import { PanelEmptyState } from '../shared/PanelEmptyState';
 import { Rows3 } from 'lucide-react';
 import { clampStepIndex } from './historyNavigation';
+import { getPresentHistoryEntries } from './historySnapshotGuard';
 
 function getSnapshotStatusLabel(status: string) {
   switch (status) {
@@ -23,10 +24,9 @@ export function HistoryTimeline() {
   const currentStep = useRunStore((state) => state.currentStep);
   const setCurrentStep = useRunStore((state) => state.setCurrentStep);
   const history = result?.history ?? [];
-  const maxStepIndex = history.length - 1;
-  const selectedStep = clampStepIndex(currentStep, maxStepIndex);
+  const historyEntries = getPresentHistoryEntries(history);
 
-  if (history.length === 0) {
+  if (historyEntries.length === 0) {
     return (
       <PanelEmptyState
         compact
@@ -37,13 +37,24 @@ export function HistoryTimeline() {
     );
   }
 
+  const fallbackEntryIndex = clampStepIndex(currentStep, historyEntries.length - 1);
+  const selectedEntry =
+    historyEntries.find((entry) => entry.historyIndex === currentStep) ??
+    historyEntries[fallbackEntryIndex];
+  const selectedEntryIndex = historyEntries.findIndex(
+    (entry) => entry.historyIndex === selectedEntry.historyIndex,
+  );
+  const maxEntryIndex = historyEntries.length - 1;
+
   return (
     <div className="history-toolbar">
       <div className="history-controls">
         <button
           className="ghost-button"
-          disabled={selectedStep <= 0}
-          onClick={() => setCurrentStep(clampStepIndex(selectedStep - 1, maxStepIndex))}
+          disabled={selectedEntryIndex <= 0}
+          onClick={() =>
+            setCurrentStep(historyEntries[Math.max(0, selectedEntryIndex - 1)].historyIndex)
+          }
           type="button"
         >
           上一步
@@ -51,10 +62,10 @@ export function HistoryTimeline() {
         <select
           className="history-select"
           onChange={(event) => setCurrentStep(Number(event.target.value))}
-          value={selectedStep}
+          value={selectedEntry.historyIndex}
         >
-          {history.map((snapshot, index) => (
-            <option key={`${snapshot.step}-${index}`} value={index}>
+          {historyEntries.map(({ historyIndex, snapshot }) => (
+            <option key={`${snapshot.step}-${historyIndex}`} value={historyIndex}>
               步骤 {snapshot.step} · 第 {snapshot.phase} 阶段 ·{' '}
               {getSnapshotStatusLabel(snapshot.status)}
             </option>
@@ -62,8 +73,10 @@ export function HistoryTimeline() {
         </select>
         <button
           className="ghost-button"
-          disabled={selectedStep >= maxStepIndex}
-          onClick={() => setCurrentStep(clampStepIndex(selectedStep + 1, maxStepIndex))}
+          disabled={selectedEntryIndex >= maxEntryIndex}
+          onClick={() =>
+            setCurrentStep(historyEntries[Math.min(maxEntryIndex, selectedEntryIndex + 1)].historyIndex)
+          }
           type="button"
         >
           下一步

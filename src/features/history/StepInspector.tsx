@@ -8,6 +8,7 @@ import { MathSymbolLabel } from '../math/symbolMath';
 import { PanelEmptyState } from '../shared/PanelEmptyState';
 import { clampStepIndex } from './historyNavigation';
 import { formatValue } from '../results/formatResultSummary';
+import { hasRenderableHistorySnapshot } from './historySnapshotGuard';
 
 function getSnapshotStatusLabel(status: string) {
   switch (status) {
@@ -41,7 +42,20 @@ export function StepInspector() {
     );
   }
 
-  const snapshot = history[clampStepIndex(currentStep, history.length - 1)];
+  const safeStepIndex = clampStepIndex(currentStep, history.length - 1);
+  const snapshot = history[safeStepIndex];
+
+  if (!hasRenderableHistorySnapshot(snapshot)) {
+    return (
+      <PanelEmptyState
+        compact
+        description="求解成功后，这里会聚合入基变量、出基变量、主元与检验比。"
+        icon={Sigma}
+        title="暂无步骤详情"
+      />
+    );
+  }
+
   const basis = snapshot.basisCols.map((columnIndex) => snapshot.columnLabels[columnIndex]);
   const entering =
     snapshot.enteringVar >= 0 ? snapshot.columnLabels[snapshot.enteringVar] : '无';

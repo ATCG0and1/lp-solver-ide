@@ -8,6 +8,7 @@ import { MathSymbolLabel } from '../math/symbolMath';
 import { PanelEmptyState } from '../shared/PanelEmptyState';
 import { formatValue } from '../results/formatResultSummary';
 import { clampStepIndex } from './historyNavigation';
+import { hasRenderableHistorySnapshot } from './historySnapshotGuard';
 
 export function TableauView() {
   const result = useRunStore((state) => state.result);
@@ -26,7 +27,20 @@ export function TableauView() {
     );
   }
 
-  const snapshot = history[clampStepIndex(currentStep, history.length - 1)];
+  const safeStepIndex = clampStepIndex(currentStep, history.length - 1);
+  const snapshot = history[safeStepIndex];
+
+  if (!hasRenderableHistorySnapshot(snapshot)) {
+    return (
+      <PanelEmptyState
+        compact
+        description="求解成功后，这里会显示每个阶段的单纯形表。"
+        icon={TableProperties}
+        title="暂无单纯形表"
+      />
+    );
+  }
+
   const bodyRows = snapshot.tableau.slice(0, -1);
 
   return (

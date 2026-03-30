@@ -35,7 +35,11 @@ function formatBase(base: string) {
   return base.length === 1 ? base : `\\mathrm{${base}}`;
 }
 
-export function symbolLabelToFormula(label: string) {
+export function symbolLabelToFormula(label: string | null | undefined) {
+  if (typeof label !== 'string') {
+    return null;
+  }
+
   const trimmed = label.trim();
 
   if (!trimmed) {
@@ -73,13 +77,14 @@ export function MathSymbolLabel({
   label,
 }: {
   className?: string;
-  label: string;
+  label: string | null | undefined;
 }) {
+  const fallbackLabel = typeof label === 'string' && label.length > 0 ? label : '--';
   const formula = symbolLabelToFormula(label);
 
   if (!formula) {
-    return <span className={className}>{label}</span>;
+    return <span className={className}>{fallbackLabel}</span>;
   }
 
-  return <MathFormula className={className} fallback={label} formula={formula} />;
+  return <MathFormula className={className} fallback={fallbackLabel} formula={formula} />;
 }
