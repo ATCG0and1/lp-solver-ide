@@ -1,9 +1,10 @@
 import * as ScrollArea from '@radix-ui/react-scroll-area';
-import { FileOutput, X } from 'lucide-react';
+import { FileOutput, LayoutDashboard, X } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import { useIdeCommands } from '../../app/useIdeCommands';
 import { useLayoutStore } from '../../stores/layoutStore';
 import { useRunStore } from '../../stores/runStore';
+import { PanelEmptyState } from '../shared/PanelEmptyState';
 
 const LazyResultDetails = lazy(async () => {
   const module = await import('./ResultDetails');
@@ -16,7 +17,7 @@ export function ResultPane() {
   const { exportReport } = useIdeCommands();
 
   return (
-    <aside className="panel-frame">
+    <aside className="panel-frame result-pane-shell">
       <header className="panel-header">
         <div>
           <p className="eyebrow">结果</p>
@@ -43,7 +44,7 @@ export function ResultPane() {
           </button>
         </div>
       </header>
-      <ScrollArea.Root className="panel-scroll-root">
+      <ScrollArea.Root className="panel-scroll-root panel-scroll-root-inset">
         <ScrollArea.Viewport className="panel-scroll-viewport">
           <div className="panel-body">
             {result ? (
@@ -51,7 +52,12 @@ export function ResultPane() {
                 <LazyResultDetails result={result} />
               </Suspense>
             ) : (
-              <p className="empty-copy">等待求解结果...</p>
+              <PanelEmptyState
+                compact
+                description="运行当前模型后，在这里查看目标值、变量解、影子价格与报告导出。"
+                icon={LayoutDashboard}
+                title="等待求解结果"
+              />
             )}
           </div>
         </ScrollArea.Viewport>

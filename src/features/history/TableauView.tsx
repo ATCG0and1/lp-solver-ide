@@ -1,5 +1,11 @@
+import { TableProperties } from 'lucide-react';
 import { useRunStore } from '../../stores/runStore';
 import { useSettingsStore } from '../../stores/settingsStore';
+import { MathFormula } from '../math/MathText';
+import { MATH_NOTATION } from '../math/mathNotation';
+import { MathValue } from '../math/mathValue';
+import { MathSymbolLabel } from '../math/symbolMath';
+import { PanelEmptyState } from '../shared/PanelEmptyState';
 import { formatValue } from '../results/formatResultSummary';
 import { clampStepIndex } from './historyNavigation';
 
@@ -10,7 +16,14 @@ export function TableauView() {
   const history = result?.history ?? [];
 
   if (history.length === 0) {
-    return <p className="empty-copy">成功求解后显示单纯形表。</p>;
+    return (
+      <PanelEmptyState
+        compact
+        description="求解成功后，这里会显示每个阶段的单纯形表。"
+        icon={TableProperties}
+        title="暂无单纯形表"
+      />
+    );
   }
 
   const snapshot = history[clampStepIndex(currentStep, history.length - 1)];
@@ -22,104 +35,103 @@ export function TableauView() {
         <thead>
           <tr>
             <th className="tableau-cell tableau-cell-header tableau-cell-meta" colSpan={3}>
-              cj
+              <MathFormula className="tableau-math-label" formula={MATH_NOTATION.cj} />
             </th>
             {snapshot.objectiveCoefficients.map((value, columnIndex) => (
               <th
                 key={`cj-${snapshot.columnLabels[columnIndex]}`}
-                className={`tableau-cell tableau-cell-header ${
-                  columnIndex === snapshot.enteringVar ? 'is-entering-col is-pivot-col' : ''
-                }`}
+                className="tableau-cell tableau-cell-header"
               >
-                {formatValue(value, displayMode)}
+                <MathValue className="math-value" value={formatValue(value, displayMode)} />
               </th>
             ))}
             <th aria-hidden="true" className="tableau-cell tableau-cell-header tableau-cell-theta">
-              &nbsp;
+              <span aria-hidden="true">&nbsp;</span>
             </th>
           </tr>
           <tr>
-            <th className="tableau-cell tableau-cell-header">Cb</th>
-            <th className="tableau-cell tableau-cell-header">Xb</th>
-            <th className="tableau-cell tableau-cell-header">b</th>
+            <th className="tableau-cell tableau-cell-header">
+              <MathFormula className="tableau-math-label" formula={MATH_NOTATION.cb} />
+            </th>
+            <th className="tableau-cell tableau-cell-header">
+              <MathFormula className="tableau-math-label" formula={MATH_NOTATION.xb} />
+            </th>
+            <th className="tableau-cell tableau-cell-header">
+              <MathFormula className="tableau-math-label" formula={MATH_NOTATION.rhs} />
+            </th>
             {snapshot.columnLabels.map((label, columnIndex) => (
               <th
                 key={`${label}-${columnIndex}`}
-                className={`tableau-cell tableau-cell-header ${
-                  columnIndex === snapshot.enteringVar ? 'is-entering-col is-pivot-col' : ''
-                }`}
+                className="tableau-cell tableau-cell-header"
               >
-                {label}
+                <MathSymbolLabel className="symbol-math-label" label={label} />
               </th>
             ))}
-            <th className="tableau-cell tableau-cell-header tableau-cell-theta">θ</th>
+            <th className="tableau-cell tableau-cell-header tableau-cell-theta">
+              <MathFormula className="tableau-math-label" formula={MATH_NOTATION.theta} />
+            </th>
           </tr>
         </thead>
         <tbody>
           {bodyRows.map((row, rowIndex) => (
             <tr key={`${snapshot.rowLabels[rowIndex]}-${rowIndex}`}>
               <td
-                className={`tableau-cell ${
-                  rowIndex === snapshot.pivotRow ? 'is-pivot-row is-leaving-row' : ''
-                }`}
+                className="tableau-cell"
               >
-                {formatValue(snapshot.basisCostValues[rowIndex], displayMode)}
+                <MathValue
+                  className="math-value"
+                  value={formatValue(snapshot.basisCostValues[rowIndex], displayMode)}
+                />
               </td>
               <th
-                className={`tableau-cell tableau-row-label ${
-                  rowIndex === snapshot.pivotRow ? 'is-pivot-row is-leaving-row' : ''
-                }`}
+                className="tableau-cell tableau-row-label"
               >
-                {snapshot.rowLabels[rowIndex]}
+                <MathSymbolLabel className="symbol-math-label" label={snapshot.rowLabels[rowIndex]} />
               </th>
-              <td
-                className={`tableau-cell ${
-                  rowIndex === snapshot.pivotRow ? 'is-pivot-row is-leaving-row' : ''
-                }`}
-              >
-                {formatValue(snapshot.rhsValues[rowIndex], displayMode)}
+              <td className="tableau-cell">
+                <MathValue className="math-value" value={formatValue(snapshot.rhsValues[rowIndex], displayMode)} />
               </td>
               {row.slice(0, -1).map((cell, columnIndex) => (
                 <td
                   key={`${rowIndex}-${columnIndex}`}
-                  className={`tableau-cell ${
-                    rowIndex === snapshot.pivotRow ? 'is-pivot-row' : ''
-                  } ${columnIndex === snapshot.pivotCol ? 'is-pivot-col' : ''} ${
-                    rowIndex === snapshot.pivotRow && columnIndex === snapshot.pivotCol
-                      ? 'is-pivot'
-                      : ''
-                  } ${columnIndex === snapshot.enteringVar ? 'is-entering-col' : ''}`}
+                  className={`tableau-cell ${rowIndex === snapshot.pivotRow && columnIndex === snapshot.pivotCol ? 'is-pivot-focus' : ''}`}
                 >
-                  {formatValue(cell, displayMode)}
+                  <MathValue className="math-value" value={formatValue(cell, displayMode)} />
                 </td>
               ))}
               <td
-                className={`tableau-cell tableau-cell-theta ${
-                  rowIndex === snapshot.pivotRow ? 'is-pivot-row is-leaving-row' : ''
-                }`}
+                className="tableau-cell tableau-cell-theta"
               >
-                {snapshot.thetaValues[rowIndex] !== null && snapshot.thetaValues[rowIndex] !== undefined
-                  ? formatValue(snapshot.thetaValues[rowIndex], displayMode)
-                  : '--'}
+                <MathValue
+                  className="math-value"
+                  value={
+                    snapshot.thetaValues[rowIndex] !== null &&
+                    snapshot.thetaValues[rowIndex] !== undefined
+                      ? formatValue(snapshot.thetaValues[rowIndex], displayMode)
+                      : '--'
+                  }
+                />
               </td>
             </tr>
           ))}
           <tr className="tableau-summary-row">
             <th className="tableau-cell tableau-row-label tableau-cell-meta" colSpan={2}>
-              {snapshot.objectiveRowLabel}
+              <MathSymbolLabel className="tableau-math-label" label={snapshot.objectiveRowLabel} />
             </th>
-            <td className="tableau-cell">{formatValue(snapshot.objectiveValue, displayMode)}</td>
+            <td className="tableau-cell">
+              <MathValue className="math-value" value={formatValue(snapshot.objectiveValue, displayMode)} />
+            </td>
             {snapshot.sigmaValues.map((value, columnIndex) => (
               <td
                 key={`sigma-${snapshot.columnLabels[columnIndex]}`}
-                className={`tableau-cell tableau-cell-sigma ${
-                  columnIndex === snapshot.enteringVar ? 'is-entering-col is-pivot-col' : ''
-                }`}
+                className="tableau-cell tableau-cell-sigma"
               >
-                {formatValue(value, displayMode)}
+                <MathValue className="math-value" value={formatValue(value, displayMode)} />
               </td>
             ))}
-            <td className="tableau-cell tableau-cell-theta">--</td>
+            <td className="tableau-cell tableau-cell-theta">
+              <MathValue className="math-value" value="--" />
+            </td>
           </tr>
         </tbody>
       </table>

@@ -10,12 +10,12 @@ function Menu({ label, children }: { label: string; children: ReactNode }) {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <button className="px-3 py-1 text-sm text-neutral-400 hover:bg-white/5 hover:text-neutral-200 transition-colors duration-200 rounded-sm outline-none cursor-default" type="button">
+        <button className="menu-trigger" type="button">
           {label}
         </button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align="start" className="bg-[#1C1C1C] border border-[#2C2C2C] rounded-md shadow-lg py-1 min-w-[200px] z-50 text-sm" sideOffset={2}>
+        <DropdownMenu.Content align="start" className="menu-content" sideOffset={2}>
           {children}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
@@ -47,26 +47,26 @@ export function MenuBar() {
   const showBottomPanel = useLayoutStore((state) => state.showBottomPanel);
 
   return (
-    <header className="flex items-center justify-between px-2 h-10 bg-[#141414] border-b border-[#2C2C2C] select-none">
-      <div className="flex items-center gap-1">
+    <header className="menu-bar">
+      <div className="menu-list">
         <Menu label="文件(F)">
-          <DropdownMenu.Item className="px-3 py-1.5 text-neutral-400 outline-none hover:bg-white/5 hover:text-neutral-200 transition-colors duration-200 cursor-pointer" onSelect={() => createNewModel()}>
+          <DropdownMenu.Item className="menu-item" onSelect={() => createNewModel()}>
             新建模型
           </DropdownMenu.Item>
-          <DropdownMenu.Item className="px-3 py-1.5 text-neutral-400 outline-none hover:bg-white/5 hover:text-neutral-200 transition-colors duration-200 cursor-pointer" onSelect={() => void openModel()}>
+          <DropdownMenu.Item className="menu-item" onSelect={() => void openModel()}>
             打开模型...
           </DropdownMenu.Item>
-          <DropdownMenu.Item className="px-3 py-1.5 text-neutral-400 outline-none hover:bg-white/5 hover:text-neutral-200 transition-colors duration-200 cursor-pointer" onSelect={() => void saveModel(false)}>
+          <DropdownMenu.Item className="menu-item" onSelect={() => void saveModel(false)}>
             保存
           </DropdownMenu.Item>
-          <DropdownMenu.Item className="px-3 py-1.5 text-neutral-400 outline-none hover:bg-white/5 hover:text-neutral-200 transition-colors duration-200 cursor-pointer" onSelect={() => void saveModel(true)}>
+          <DropdownMenu.Item className="menu-item" onSelect={() => void saveModel(true)}>
             另存为...
           </DropdownMenu.Item>
-          <DropdownMenu.Separator className="h-[1px] bg-[#2C2C2C] my-1" />
-          <DropdownMenu.Label className="px-3 py-1 text-xs text-neutral-500 font-medium">内置样例</DropdownMenu.Label>
+          <DropdownMenu.Separator className="menu-separator" />
+          <DropdownMenu.Label className="menu-label">内置样例</DropdownMenu.Label>
           {sampleDocuments.map((sample) => (
             <DropdownMenu.Item
-              className="px-3 py-1.5 text-neutral-400 outline-none hover:bg-white/5 hover:text-neutral-200 transition-colors duration-200 cursor-pointer"
+              className="menu-item"
               key={sample.id}
               onSelect={() => loadSample(sample.id)}
             >
@@ -76,43 +76,43 @@ export function MenuBar() {
         </Menu>
 
         <Menu label="编辑(E)">
-          <DropdownMenu.Item className="px-3 py-1.5 text-neutral-400 outline-none hover:bg-white/5 hover:text-neutral-200 transition-colors duration-200 cursor-pointer" onSelect={() => createNewModel()}>
+          <DropdownMenu.Item className="menu-item" onSelect={() => createNewModel()}>
             插入基础模板
           </DropdownMenu.Item>
-          <DropdownMenu.Item className="px-3 py-1.5 text-neutral-400 outline-none hover:bg-white/5 hover:text-neutral-200 transition-colors duration-200 cursor-pointer" onSelect={() => insertCompleteExample()}>
+          <DropdownMenu.Item className="menu-item" onSelect={() => insertCompleteExample()}>
             插入完整示例
           </DropdownMenu.Item>
         </Menu>
 
         <Menu label="查看(V)">
-          <DropdownMenu.Item className="px-3 py-1.5 text-neutral-400 outline-none hover:bg-white/5 hover:text-neutral-200 transition-colors duration-200 cursor-pointer" onSelect={() => showEditorView()}>
+          <DropdownMenu.Item className="menu-item" onSelect={() => showEditorView()}>
             打开当前模型标签
           </DropdownMenu.Item>
-          <DropdownMenu.Item className="px-3 py-1.5 text-neutral-400 outline-none hover:bg-white/5 hover:text-neutral-200 transition-colors duration-200 cursor-pointer" onSelect={() => toggleResultPane()}>
+          <DropdownMenu.Item className="menu-item" onSelect={() => toggleResultPane()}>
             {isResultPaneVisible ? '隐藏结果面板' : '显示结果面板'}
           </DropdownMenu.Item>
-          <DropdownMenu.Item className="px-3 py-1.5 text-neutral-400 outline-none hover:bg-white/5 hover:text-neutral-200 transition-colors duration-200 cursor-pointer" onSelect={() => toggleBottomPane()}>
+          <DropdownMenu.Item className="menu-item" onSelect={() => toggleBottomPane()}>
             {isBottomPaneVisible ? '隐藏底部面板' : '显示底部面板'}
           </DropdownMenu.Item>
-          <DropdownMenu.Separator className="h-[1px] bg-[#2C2C2C] my-1" />
-          <DropdownMenu.Item className="px-3 py-1.5 text-neutral-400 outline-none hover:bg-white/5 hover:text-neutral-200 transition-colors duration-200 cursor-pointer" onSelect={() => showBottomPanel('problems')}>
+          <DropdownMenu.Separator className="menu-separator" />
+          <DropdownMenu.Item className="menu-item" onSelect={() => showBottomPanel('problems')}>
             打开问题面板
           </DropdownMenu.Item>
-          <DropdownMenu.Item className="px-3 py-1.5 text-neutral-400 outline-none hover:bg-white/5 hover:text-neutral-200 transition-colors duration-200 cursor-pointer" onSelect={() => showBottomPanel('output')}>
+          <DropdownMenu.Item className="menu-item" onSelect={() => showBottomPanel('output')}>
             打开输出面板
           </DropdownMenu.Item>
-          <DropdownMenu.Item className="px-3 py-1.5 text-neutral-400 outline-none hover:bg-white/5 hover:text-neutral-200 transition-colors duration-200 cursor-pointer" onSelect={() => showBottomPanel('tableau')}>
+          <DropdownMenu.Item className="menu-item" onSelect={() => showBottomPanel('tableau')}>
             打开单纯形表
           </DropdownMenu.Item>
-          <DropdownMenu.Separator className="h-[1px] bg-[#2C2C2C] my-1" />
+          <DropdownMenu.Separator className="menu-separator" />
           <DropdownMenu.Item
-            className="px-3 py-1.5 text-neutral-400 outline-none hover:bg-white/5 hover:text-neutral-200 transition-colors duration-200 cursor-pointer"
+            className="menu-item"
             onSelect={() => setDisplayMode(displayMode === 'fraction' ? 'decimal' : 'fraction')}
           >
             切换为{displayMode === 'fraction' ? '小数' : '分数'}显示
           </DropdownMenu.Item>
-          <DropdownMenu.Separator className="h-[1px] bg-[#2C2C2C] my-1" />
-          <DropdownMenu.Label className="px-3 py-1 text-xs text-neutral-500 font-medium">主题</DropdownMenu.Label>
+          <DropdownMenu.Separator className="menu-separator" />
+          <DropdownMenu.Label className="menu-label">主题</DropdownMenu.Label>
           <DropdownMenu.RadioGroup
             onValueChange={(value) => {
               if (isAppThemeId(value)) {
@@ -122,39 +122,42 @@ export function MenuBar() {
             value={themeId}
           >
             {APP_THEMES.map((theme) => (
-              <DropdownMenu.RadioItem className="px-3 py-1.5 flex items-center justify-between text-neutral-400 outline-none hover:bg-white/5 hover:text-neutral-200 transition-colors duration-200 cursor-pointer" key={theme.id} value={theme.id}>
-                <span>{theme.label}</span>
-                {themeId === theme.id && <span className="w-2 h-2 rounded-full bg-indigo-500 ml-2"></span>}
+              <DropdownMenu.RadioItem
+                className="menu-item menu-radio-item"
+                key={theme.id}
+                value={theme.id}
+              >
+                {theme.label}
               </DropdownMenu.RadioItem>
             ))}
           </DropdownMenu.RadioGroup>
         </Menu>
 
         <Menu label="求解(R)">
-          <DropdownMenu.Item className="px-3 py-1.5 text-neutral-400 outline-none hover:bg-white/5 hover:text-neutral-200 transition-colors duration-200 cursor-pointer" onSelect={() => void runModel()}>
+          <DropdownMenu.Item className="menu-item" onSelect={() => void runModel()}>
             运行当前模型
           </DropdownMenu.Item>
-          <DropdownMenu.Item className="px-3 py-1.5 text-neutral-400 outline-none hover:bg-white/5 hover:text-neutral-200 transition-colors duration-200 cursor-pointer" onSelect={() => showBottomPanel('tableau')}>
+          <DropdownMenu.Item className="menu-item" onSelect={() => showBottomPanel('tableau')}>
             查看单纯形表
           </DropdownMenu.Item>
-          <DropdownMenu.Item className="px-3 py-1.5 text-neutral-400 outline-none hover:bg-white/5 hover:text-neutral-200 transition-colors duration-200 cursor-pointer" onSelect={() => void exportReport()}>
+          <DropdownMenu.Item className="menu-item" onSelect={() => void exportReport()}>
             导出文本报告
           </DropdownMenu.Item>
         </Menu>
 
         <Menu label="帮助(H)">
-          <DropdownMenu.Item className="px-3 py-1.5 text-neutral-400 outline-none hover:bg-white/5 hover:text-neutral-200 transition-colors duration-200 cursor-pointer" onSelect={() => showWelcomePage()}>
+          <DropdownMenu.Item className="menu-item" onSelect={() => showWelcomePage()}>
             欢迎页
           </DropdownMenu.Item>
-          <DropdownMenu.Item className="px-3 py-1.5 text-neutral-400 outline-none hover:bg-white/5 hover:text-neutral-200 transition-colors duration-200 cursor-pointer" onSelect={() => showSyntaxReference()}>
+          <DropdownMenu.Item className="menu-item" onSelect={() => showSyntaxReference()}>
             语法速查
           </DropdownMenu.Item>
-          <DropdownMenu.Item className="px-3 py-1.5 text-neutral-400 outline-none hover:bg-white/5 hover:text-neutral-200 transition-colors duration-200 cursor-pointer" onSelect={() => setDisplayMode('fraction')}>
+          <DropdownMenu.Item className="menu-item" onSelect={() => setDisplayMode('fraction')}>
             切到分数显示
           </DropdownMenu.Item>
         </Menu>
       </div>
-      <div className="text-xs text-neutral-500 font-medium px-4">线性规划求解器</div>
+      <div className="menu-window-title">线性规划工作台</div>
     </header>
   );
 }

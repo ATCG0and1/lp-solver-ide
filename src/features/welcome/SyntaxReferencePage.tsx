@@ -1,4 +1,6 @@
 import { useIdeCommands } from '../../app/useIdeCommands';
+import { MathFormula, MathText } from '../math/MathText';
+import { MATH_NOTATION } from '../math/mathNotation';
 import { supportedSyntax, syntaxBlocks, unsupportedSyntax } from './welcomeContent';
 
 export function SyntaxReferencePage() {
@@ -39,6 +41,73 @@ export function SyntaxReferencePage() {
             ))}
           </ul>
         </article>
+      </section>
+
+      <section className="welcome-panel syntax-math-panel">
+        <div className="syntax-math-head">
+          <div>
+            <h2 className="welcome-panel-title">标准 LP 数学视图</h2>
+            <MathText
+              as="p"
+              className="welcome-panel-copy"
+              value="语法说明现在支持 LaTeX 公式渲染，便于把 LINGO-LP 写法直接映射到标准形式。"
+            />
+          </div>
+        </div>
+        <div className="syntax-math-grid">
+          <article className="syntax-math-card">
+            <p className="section-label">目标函数</p>
+            <MathFormula
+              className="syntax-math-formula"
+              displayMode
+              formula={MATH_NOTATION.standardObjective}
+            />
+            <MathText
+              as="p"
+              className="welcome-panel-copy"
+              value="在编辑器里通常写成 `$MAX = ...;$`。"
+            />
+          </article>
+          <article className="syntax-math-card">
+            <p className="section-label">主约束</p>
+            <MathFormula
+              className="syntax-math-formula"
+              displayMode
+              formula={MATH_NOTATION.standardConstraints}
+            />
+            <MathText
+              as="p"
+              className="welcome-panel-copy"
+              value="集合展开后的每一行线性约束都会落到这个标准形里。"
+            />
+          </article>
+          <article className="syntax-math-card">
+            <p className="section-label">变量域</p>
+            <MathFormula
+              className="syntax-math-formula"
+              displayMode
+              formula={MATH_NOTATION.standardDomain}
+            />
+            <MathText
+              as="p"
+              className="welcome-panel-copy"
+              value="当前求解器聚焦标准 LP，因此默认强调非负变量约束。"
+            />
+          </article>
+          <article className="syntax-math-card">
+            <p className="section-label">集合求和</p>
+            <MathFormula
+              className="syntax-math-formula"
+              displayMode
+              formula={MATH_NOTATION.indexedSum}
+            />
+            <MathText
+              as="p"
+              className="welcome-panel-copy"
+              value="对应 LINGO-LP 里的 `@SUM(SET(I): expr)` 写法。"
+            />
+          </article>
+        </div>
       </section>
 
       <section className="syntax-block-list">

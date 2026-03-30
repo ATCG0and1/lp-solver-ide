@@ -54,14 +54,15 @@ test('renders the compact Chinese IDE chrome', async ({ page }) => {
   await page.getByRole('button', { name: '帮助(H)', exact: true }).click();
   await page.getByText('语法速查', { exact: true }).click();
   await expect(page.getByText('LINGO-LP 子集语法', { exact: true })).toBeVisible();
+  await expect(page.locator('.syntax-math-panel .katex-display').first()).toBeVisible();
   await page.getByRole('button', { name: '关闭标签页：语法速查', exact: true }).click();
   await expect(page.getByText('LINGO-LP 子集语法', { exact: true })).toHaveCount(0);
   await expect(page.getByText('快速开始', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: '文件(F)', exact: true }).click();
   await page.getByText('打开样例 · 生产计划', { exact: true }).click();
-  await page.locator('.panel-frame.panel-frame-editor .view-lines').waitFor({ timeout: 10000 });
-  await expect(page.locator('.panel-frame.panel-frame-editor .view-lines')).toContainText('MODEL:');
+  await page.locator('.monaco-editor .view-lines').waitFor({ timeout: 10000 });
+  await expect(page.locator('.monaco-editor .view-lines')).toContainText('MODEL:');
 
   await expect(page.getByRole('tab', { name: '问题', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '运行当前模型', exact: true }).click();
@@ -89,8 +90,8 @@ X2 >= 0;
 END`),
   });
 
-  await page.locator('.panel-frame.panel-frame-editor .view-lines').waitFor({ timeout: 10000 });
-  await expect(page.locator('.panel-frame.panel-frame-editor .view-lines')).toContainText(
+  await page.locator('.monaco-editor .view-lines').waitFor({ timeout: 10000 });
+  await expect(page.locator('.monaco-editor .view-lines')).toContainText(
     'MAX = 3 * X1 + 2 * X2;',
   );
   await expect(page.locator('.status-bar')).toContainText('demo-import.lpi');
@@ -101,13 +102,13 @@ test('switches application theme and keeps Monaco in sync', async ({ page }) => 
   await page.waitForLoadState('networkidle');
 
   await page.getByRole('button', { name: '查看(V)', exact: true }).click();
-  await page.getByRole('menuitemradio', { name: '蓝图', exact: true }).click();
+  await page.getByRole('menuitemradio', { name: '午夜蓝', exact: true }).click();
 
   const themeState = await page.evaluate(() => ({
     appTheme: document.documentElement.dataset.appTheme ?? null,
   }));
 
-  expect(themeState.appTheme).toBe('blueprint-steel');
+  expect(themeState.appTheme).toBe('midnight-blue');
 
   await page.getByRole('button', { name: '插入基础模板', exact: true }).click();
   await expect
@@ -122,5 +123,5 @@ test('switches application theme and keeps Monaco in sync', async ({ page }) => 
         }),
       { timeout: 20000 },
     )
-    .toBe('lp-ide-blueprint-steel');
+    .toBe('lp-ide-midnight-blue');
 });

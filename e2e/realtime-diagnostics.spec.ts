@@ -18,7 +18,7 @@ async function ensureEditorReady(page: Page) {
   await page.goto('/');
   await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: '插入基础模板', exact: true }).click();
-  await page.locator('.panel-frame.panel-frame-editor .view-lines').waitFor({ timeout: 10000 });
+  await page.locator('.monaco-editor .view-lines').waitFor({ timeout: 10000 });
   await page.getByRole('button', { name: '查看(V)', exact: true }).click();
   const showBottomPanel = page.getByText('显示底部面板', { exact: true });
   if (await showBottomPanel.count()) {

@@ -7,8 +7,12 @@ import {
 } from './themeCatalog';
 
 describe('themeCatalog', () => {
-  it('ships five curated IDE themes', () => {
-    expect(APP_THEMES.length).toBe(5);
+  it('ships three boutique workbench themes', () => {
+    expect(APP_THEMES.map((theme) => theme.id)).toEqual([
+      'pitch-black',
+      'midnight-blue',
+      'minimal-light',
+    ]);
   });
 
   it('keeps theme ids unique and resolvable', () => {

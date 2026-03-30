@@ -3,6 +3,10 @@ import Fraction from 'fraction.js';
 import { Info } from 'lucide-react';
 import type { SolverResult } from '../../domain/model/types';
 import { useSettingsStore } from '../../stores/settingsStore';
+import { MathText } from '../math/MathText';
+import { MATH_NOTATION } from '../math/mathNotation';
+import { MathValue } from '../math/mathValue';
+import { MathSymbolLabel } from '../math/symbolMath';
 import { formatValue } from './formatResultSummary';
 
 interface VariableTableProps {
@@ -52,43 +56,53 @@ export function VariableTable({ result }: VariableTableProps) {
       </div>
 
       {entries.length > 0 ? (
-        <table className="result-table result-table-code">
-          <thead>
-            <tr>
-              <th>变量</th>
-              <th className="table-cell-number">值</th>
-              <th className="table-cell-number">
-                <span className="header-with-hint">
-                  检验数
-                  <Tooltip.Provider delayDuration={120}>
-                    <Tooltip.Root>
-                      <Tooltip.Trigger asChild>
-                        <button className="metric-hint-trigger" title="检验数说明" type="button">
-                          <Info size={12} />
-                        </button>
-                      </Tooltip.Trigger>
-                      <Tooltip.Portal>
-                        <Tooltip.Content className="teaching-tooltip" side="top" sideOffset={6}>
-                          检验数表示某个当前为 0 的变量若被强制进入解中，目标函数会变差多少。
-                          <Tooltip.Arrow className="teaching-tooltip-arrow" />
-                        </Tooltip.Content>
-                      </Tooltip.Portal>
-                    </Tooltip.Root>
-                  </Tooltip.Provider>
-                </span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {entries.map(({ variableName, value, reducedCost }) => (
-              <tr key={variableName}>
-                <td>{variableName}</td>
-                <td className="mono table-cell-number">{formatValue(value, displayMode)}</td>
-                <td className="mono table-cell-number">{formatValue(reducedCost, displayMode)}</td>
+        <div className="result-table-shell">
+          <table className="result-table result-table-code">
+            <thead>
+              <tr>
+                <th className="result-table-label">变量</th>
+                <th className="table-cell-number">值</th>
+                <th aria-label="检验数" className="table-cell-number" title="检验数">
+                  <span className="header-with-hint">
+                    <MathText value={`$${MATH_NOTATION.reducedCost}$`} />
+                    <Tooltip.Provider delayDuration={120}>
+                      <Tooltip.Root>
+                        <Tooltip.Trigger asChild>
+                          <button className="metric-hint-trigger" title="检验数说明" type="button">
+                            <Info size={12} />
+                          </button>
+                        </Tooltip.Trigger>
+                        <Tooltip.Portal>
+                          <Tooltip.Content className="teaching-tooltip" side="top" sideOffset={6}>
+                            <MathText
+                              value={`检验数 $${MATH_NOTATION.reducedCost}$ 表示某个当前为 0 的变量若被强制进入解中，目标函数会变差多少。`}
+                            />
+                            <Tooltip.Arrow className="teaching-tooltip-arrow" />
+                          </Tooltip.Content>
+                        </Tooltip.Portal>
+                      </Tooltip.Root>
+                    </Tooltip.Provider>
+                  </span>
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {entries.map(({ variableName, value, reducedCost }) => (
+                <tr key={variableName}>
+                  <td className="result-table-label">
+                    <MathSymbolLabel className="symbol-math-label" label={variableName} />
+                  </td>
+                  <td className="table-cell-number">
+                    <MathValue className="math-value" value={formatValue(value, displayMode)} />
+                  </td>
+                  <td className="table-cell-number">
+                    <MathValue className="math-value" value={formatValue(reducedCost, displayMode)} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <p className="empty-copy">暂无变量结果。</p>
       )}

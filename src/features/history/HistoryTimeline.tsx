@@ -1,4 +1,6 @@
 import { useRunStore } from '../../stores/runStore';
+import { PanelEmptyState } from '../shared/PanelEmptyState';
+import { Rows3 } from 'lucide-react';
 import { clampStepIndex } from './historyNavigation';
 
 function getSnapshotStatusLabel(status: string) {
@@ -25,7 +27,14 @@ export function HistoryTimeline() {
   const selectedStep = clampStepIndex(currentStep, maxStepIndex);
 
   if (history.length === 0) {
-    return <p className="empty-copy">成功求解后显示历史步骤。</p>;
+    return (
+      <PanelEmptyState
+        compact
+        description="成功求解后，这里会列出每一步迭代和当前阶段。"
+        icon={Rows3}
+        title="暂无历史步骤"
+      />
+    );
   }
 
   return (

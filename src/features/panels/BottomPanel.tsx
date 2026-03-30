@@ -1,27 +1,18 @@
 import * as ScrollArea from '@radix-ui/react-scroll-area';
 import * as Tabs from '@radix-ui/react-tabs';
 import clsx from 'clsx';
-import { X } from 'lucide-react';
+import { LayoutDashboard, X } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import type { BottomPanelTab } from '../../domain/model/types';
 import { bottomPanelTabs } from '../layout/panelTabs';
+import { PanelEmptyState } from '../shared/PanelEmptyState';
 import { ProblemsPanel } from './ProblemsPanel';
 import { RunLogPanel } from './RunLogPanel';
 import { useLayoutStore } from '../../stores/layoutStore';
 
-const LazyHistoryTimeline = lazy(async () => {
-  const module = await import('../history/HistoryTimeline');
-  return { default: module.HistoryTimeline };
-});
-
-const LazyStepInspector = lazy(async () => {
-  const module = await import('../history/StepInspector');
-  return { default: module.StepInspector };
-});
-
-const LazyTableauView = lazy(async () => {
-  const module = await import('../history/TableauView');
-  return { default: module.TableauView };
+const LazySimplexWorkbench = lazy(async () => {
+  const module = await import('../history/SimplexWorkbench');
+  return { default: module.SimplexWorkbench };
 });
 
 export function BottomPanel() {
@@ -38,11 +29,7 @@ export function BottomPanel() {
       case 'tableau':
         return (
           <Suspense fallback={<PanelLoadingMessage message="正在加载单纯形表..." />}>
-            <div className="panel-body panel-body-compact simplex-workspace">
-              <LazyHistoryTimeline />
-              <LazyStepInspector />
-              <LazyTableauView />
-            </div>
+            <LazySimplexWorkbench />
           </Suspense>
         );
       default:
@@ -51,7 +38,7 @@ export function BottomPanel() {
   }
 
   return (
-    <section className="panel-frame">
+    <section className="panel-frame bottom-panel-shell">
       <Tabs.Root
         className="tab-root"
         onValueChange={(value) => setBottomPanelTab(value as BottomPanelTab)}
@@ -65,7 +52,8 @@ export function BottomPanel() {
                 className={clsx('tab-trigger')}
                 value={tab.value}
               >
-                {tab.label}
+                <tab.icon aria-hidden="true" className="tab-trigger-icon" size={14} />
+                <span className="tab-trigger-label">{tab.label}</span>
               </Tabs.Trigger>
             ))}
           </Tabs.List>
@@ -83,7 +71,7 @@ export function BottomPanel() {
         </div>
         {bottomPanelTabs.map((tab) => (
           <Tabs.Content key={tab.value} className="tab-content" value={tab.value}>
-            <ScrollArea.Root className="panel-scroll-root">
+            <ScrollArea.Root className="panel-scroll-root panel-scroll-root-inset">
               <ScrollArea.Viewport className="panel-scroll-viewport">
                 {renderTabContent(tab.value as BottomPanelTab)}
               </ScrollArea.Viewport>
@@ -99,5 +87,14 @@ export function BottomPanel() {
 }
 
 function PanelLoadingMessage({ message }: { message: string }) {
-  return <div className="panel-body panel-body-compact empty-copy">{message}</div>;
+  return (
+    <div className="panel-body panel-body-compact">
+      <PanelEmptyState
+        compact
+        description={message}
+        icon={LayoutDashboard}
+        title="底部工作台"
+      />
+    </div>
+  );
 }

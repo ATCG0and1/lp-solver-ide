@@ -6,17 +6,11 @@
     <title>线性规划工作台</title>
     <script>
       try {
-        const allowedThemeIds = [
-          'graphite-workshop',
-          'blueprint-steel',
-          'carbon-amber',
-          'olive-foundry',
-          'ivory-ledger',
-        ];
+        const allowedThemeIds = ['pitch-black', 'midnight-blue', 'minimal-light'];
         const storedThemeId = localStorage.getItem('lp-solver-ide.theme');
         const themeId = allowedThemeIds.includes(storedThemeId)
           ? storedThemeId
-          : 'graphite-workshop';
+          : 'pitch-black';
         document.documentElement.dataset.appTheme = themeId;
       } catch {}
     </script>
@@ -43,57 +37,33 @@
         width: 100%;
         height: 100%;
         background:
-          radial-gradient(circle at top right, rgb(58 122 254 / 0.16), transparent 28%),
-          #1b1d23;
-        color: #d4d4d4;
+          radial-gradient(circle at top right, rgb(96 165 250 / 0.14), transparent 28%),
+          #000000;
+        color: #e7eaf0;
       }
 
-      html[data-app-theme='blueprint-steel'] {
+      html[data-app-theme='midnight-blue'] {
         color-scheme: dark;
-        background: #0f1720;
+        background: #0e1015;
       }
 
-      html[data-app-theme='blueprint-steel'] #boot-shell {
+      html[data-app-theme='midnight-blue'] #boot-shell {
         background:
-          radial-gradient(circle at top right, rgb(79 179 255 / 0.18), transparent 28%),
-          #0f1720;
-        color: #d6dee6;
+          radial-gradient(circle at top right, rgb(125 178 255 / 0.16), transparent 28%),
+          #0e1015;
+        color: #e4e9f4;
       }
 
-      html[data-app-theme='carbon-amber'] {
-        color-scheme: dark;
-        background: #111110;
-      }
-
-      html[data-app-theme='carbon-amber'] #boot-shell {
-        background:
-          radial-gradient(circle at top right, rgb(224 165 79 / 0.16), transparent 28%),
-          #111110;
-        color: #dfd5c6;
-      }
-
-      html[data-app-theme='ivory-ledger'] {
+      html[data-app-theme='minimal-light'] {
         color-scheme: light;
-        background: #f0ece4;
+        background: #f6f7f9;
       }
 
-      html[data-app-theme='ivory-ledger'] #boot-shell {
+      html[data-app-theme='minimal-light'] #boot-shell {
         background:
-          radial-gradient(circle at top right, rgb(64 100 81 / 0.14), transparent 28%),
-          #f0ece4;
-        color: #252521;
-      }
-
-      html[data-app-theme='olive-foundry'] {
-        color-scheme: dark;
-        background: #10140f;
-      }
-
-      html[data-app-theme='olive-foundry'] #boot-shell {
-        background:
-          radial-gradient(circle at top right, rgb(155 196 107 / 0.14), transparent 28%),
-          #10140f;
-        color: #d6ddd0;
+          radial-gradient(circle at top right, rgb(37 99 235 / 0.14), transparent 28%),
+          #f6f7f9;
+        color: #162033;
       }
 
       .boot-shell-card {
@@ -101,15 +71,20 @@
         gap: 8px;
         min-width: min(360px, calc(100vw - 32px));
         padding: 16px 18px;
-        border: 1px solid #33353b;
-        background: rgb(37 37 38 / 0.94);
-        box-shadow: 0 16px 48px rgb(0 0 0 / 0.24);
+        border: 1px solid rgb(255 255 255 / 0.08);
+        background: rgb(12 14 18 / 0.94);
+        box-shadow: 0 18px 56px rgb(0 0 0 / 0.34);
       }
 
-      html[data-app-theme='ivory-ledger'] .boot-shell-card {
-        border-color: #c7beb0;
-        background: rgb(248 244 236 / 0.95);
-        box-shadow: 0 16px 48px rgb(64 56 42 / 0.12);
+      html[data-app-theme='midnight-blue'] .boot-shell-card {
+        border-color: rgb(255 255 255 / 0.08);
+        background: rgb(24 27 34 / 0.94);
+      }
+
+      html[data-app-theme='minimal-light'] .boot-shell-card {
+        border-color: rgb(22 32 51 / 0.12);
+        background: rgb(255 255 255 / 0.94);
+        box-shadow: 0 18px 56px rgb(15 23 42 / 0.12);
       }
 
       .boot-shell-title {
@@ -120,12 +95,12 @@
 
       .boot-shell-copy {
         margin: 0;
-        color: #9da1aa;
+        color: #99a3b2;
         font-size: 12px;
       }
 
-      html[data-app-theme='ivory-ledger'] .boot-shell-copy {
-        color: #655f56;
+      html[data-app-theme='minimal-light'] .boot-shell-copy {
+        color: #66768a;
       }
 
       .boot-shell-progress {
@@ -140,24 +115,16 @@
         position: absolute;
         inset: 0;
         width: 35%;
-        background: #3a7afe;
+        background: #60a5fa;
         animation: boot-progress 1.2s ease-in-out infinite;
       }
 
-      html[data-app-theme='blueprint-steel'] .boot-shell-progress::after {
-        background: #4fb3ff;
+      html[data-app-theme='midnight-blue'] .boot-shell-progress::after {
+        background: #7db2ff;
       }
 
-      html[data-app-theme='carbon-amber'] .boot-shell-progress::after {
-        background: #e0a54f;
-      }
-
-      html[data-app-theme='olive-foundry'] .boot-shell-progress::after {
-        background: #9bc46b;
-      }
-
-      html[data-app-theme='ivory-ledger'] .boot-shell-progress::after {
-        background: #406451;
+      html[data-app-theme='minimal-light'] .boot-shell-progress::after {
+        background: #2563eb;
       }
 
       @keyframes boot-progress {
@@ -171,7 +138,7 @@
       }
     </style>
   </head>
-  <body class="bg-[#0A0A0A] text-neutral-300 antialiased font-sans flex h-screen overflow-hidden">
+  <body>
     <div id="root">
       <div id="boot-shell" aria-live="polite">
         <div class="boot-shell-card">

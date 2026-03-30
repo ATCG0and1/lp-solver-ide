@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { LayoutDashboard } from 'lucide-react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
 import { MenuBar } from './MenuBar';
 import { EditorPane } from '../features/editor/EditorPane';
@@ -9,6 +10,8 @@ import { useLayoutStore } from '../stores/layoutStore';
 import { useRunStore } from '../stores/runStore';
 import { useWorkspaceStore } from '../stores/workspaceStore';
 import { scheduleNonCriticalTask } from '../features/editor/editorLoadScheduler';
+import { bottomPanelTabs } from '../features/layout/panelTabs';
+import { PanelEmptyState } from '../features/shared/PanelEmptyState';
 
 const LazyResultPane = lazy(async () => {
   const module = await import('../features/results/ResultPane');
@@ -82,7 +85,7 @@ export function AppShell() {
   }, [isBottomPaneVisible, shouldHydrateDeferredChrome, shouldLoadBottomPanel]);
 
   return (
-    <div className="h-screen w-screen grid grid-rows-[34px_1fr_24px] bg-[#0A0A0A] overflow-hidden text-sm">
+    <div className="h-screen w-screen grid grid-rows-[34px_1fr_24px] bg-app-bg overflow-hidden text-sm">
       <MenuBar />
       {isBottomPaneVisible ? (
         <Group className="min-h-0 min-w-0" orientation="vertical">
@@ -93,8 +96,8 @@ export function AppShell() {
               shouldLoadResultPane={shouldLoadResultPane}
             />
           </Panel>
-          <Separator className="h-[1px] data-[resize-handle-active]:h-[2px] bg-neutral-800/60 hover:bg-blue-500/50 data-[resize-handle-active]:bg-blue-500 transition-colors cursor-row-resize z-10 w-full" />
-          <Panel defaultSize={27} minSize={18} className="bg-[#0f0f0f] border-t border-neutral-800/40">
+          <Separator className="resize-handle resize-handle-row" />
+          <Panel defaultSize={27} minSize={18} className="bg-app-bg border-t border-panel-border">
             {shouldLoadBottomPanel ? (
               <Suspense fallback={<PanelLoadingFrame message="正在加载底部面板..." />}>
                 <LazyBottomPanel />
@@ -143,11 +146,11 @@ function WorkbenchMain({
 
   return (
     <Group className="h-full w-full" orientation="horizontal">
-      <Panel defaultSize={72} minSize={36} className="bg-[#0A0A0A]">
+      <Panel defaultSize={72} minSize={36} className="bg-app-bg">
         <EditorPane />
       </Panel>
-      <Separator className="w-[1px] data-[resize-handle-active]:w-[2px] bg-neutral-800/60 hover:bg-blue-500/50 data-[resize-handle-active]:bg-blue-500 transition-colors cursor-col-resize z-10 h-full" />
-      <Panel defaultSize={28} minSize={18} className="bg-[#0f0f0f] border-l border-neutral-800/40">
+      <Separator className="resize-handle resize-handle-col" />
+      <Panel defaultSize={28} minSize={18} className="bg-app-bg border-l border-panel-border">
         {shouldLoadResultPane ? (
           <Suspense fallback={<PanelLoadingFrame message="正在加载结果面板..." />}>
             <LazyResultPane />
@@ -168,43 +171,68 @@ function WorkbenchMain({
 
 function ResultPanePlaceholder({ message }: { message: string }) {
   return (
-    <section className="h-full flex flex-col bg-transparent text-neutral-300">
-      <header className="flex-none px-4 py-3 border-b border-neutral-800/40 bg-[#0f0f0f]/80 backdrop-blur">
+    <section className="panel-frame result-pane-shell">
+      <header className="panel-header">
         <div>
-          <p className="text-[11px] font-medium text-neutral-500 uppercase tracking-wider mb-1">结果</p>
-          <h2 className="text-sm font-semibold text-neutral-200 m-0 leading-tight">求解结果</h2>
+          <p className="eyebrow">结果</p>
+          <h2 className="panel-title">求解结果</h2>
         </div>
       </header>
-      <div className="flex-1 p-4 overflow-y-auto text-neutral-400 text-sm flex items-center justify-center">{message}</div>
+      <div className="panel-body">
+        <PanelEmptyState
+          compact
+          description={message}
+          icon={LayoutDashboard}
+          title="结果面板"
+        />
+      </div>
     </section>
   );
 }
 
 function BottomPanelPlaceholder({ message }: { message: string }) {
   return (
-    <section className="h-full flex flex-col bg-transparent text-neutral-300">
-      <div className="flex-none flex items-center pl-2 pt-2 border-b border-neutral-800/40 bg-[#0A0A0A]">
-        <div className="flex gap-1" aria-label="Bottom panel tabs" role="tablist">
-          <button aria-selected="true" className="px-3 py-1.5 text-xs font-medium rounded-t-md text-neutral-400 hover:text-neutral-200 hover:bg-neutral-800/50 aria-selected:text-blue-400 aria-selected:bg-[#0f0f0f] aria-selected:border-t aria-selected:border-x aria-selected:border-neutral-800/40 translate-y-[1px]" role="tab" type="button">
-            问题
-          </button>
-          <button aria-selected="false" className="px-3 py-1.5 text-xs font-medium rounded-t-md text-neutral-400 hover:text-neutral-200 hover:bg-neutral-800/50 aria-selected:text-blue-400 aria-selected:bg-[#0f0f0f] aria-selected:border-t aria-selected:border-x aria-selected:border-neutral-800/40 translate-y-[1px]" role="tab" type="button">
-            输出
-          </button>
-          <button aria-selected="false" className="px-3 py-1.5 text-xs font-medium rounded-t-md text-neutral-400 hover:text-neutral-200 hover:bg-neutral-800/50 aria-selected:text-blue-400 aria-selected:bg-[#0f0f0f] aria-selected:border-t aria-selected:border-x aria-selected:border-neutral-800/40 translate-y-[1px]" role="tab" type="button">
-            单纯形表
-          </button>
+    <section className="panel-frame bottom-panel-shell">
+      <div className="bottom-panel-header">
+        <div className="tab-list" aria-label="Bottom panel tabs" role="tablist">
+          {bottomPanelTabs.map((tab, index) => (
+            <button
+              aria-selected={index === 0}
+              className="tab-trigger"
+              data-state={index === 0 ? 'active' : 'inactive'}
+              key={tab.value}
+              role="tab"
+              type="button"
+            >
+              <tab.icon aria-hidden="true" className="tab-trigger-icon" size={14} />
+              <span className="tab-trigger-label">{tab.label}</span>
+            </button>
+          ))}
         </div>
       </div>
-      <div className="flex-1 p-4 overflow-y-auto text-neutral-400 text-sm flex items-center justify-center">{message}</div>
+      <div className="panel-body">
+        <PanelEmptyState
+          compact
+          description={message}
+          icon={LayoutDashboard}
+          title="底部工作台"
+        />
+      </div>
     </section>
   );
 }
 
 function PanelLoadingFrame({ message }: { message: string }) {
   return (
-    <section className="h-full flex flex-col bg-transparent text-neutral-300">
-      <div className="flex-1 p-4 overflow-y-auto text-neutral-400 text-sm flex items-center justify-center">{message}</div>
+    <section className="panel-frame">
+      <div className="panel-body">
+        <PanelEmptyState
+          compact
+          description={message}
+          icon={LayoutDashboard}
+          title="工作台"
+        />
+      </div>
     </section>
   );
 }

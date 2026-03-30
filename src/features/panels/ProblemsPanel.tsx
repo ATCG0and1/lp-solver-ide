@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
+import { CircleAlert } from 'lucide-react';
 import type { ParseIssue } from '../../domain/model/types';
 import { useRunStore } from '../../stores/runStore';
 import { getProblemKey } from '../../stores/runStore';
+import { PanelEmptyState } from '../shared/PanelEmptyState';
 
 type ProblemFilterKey = 'all' | 'lexer' | 'parser' | 'semantic' | 'runtime';
 
@@ -68,7 +70,12 @@ export function ProblemsPanel() {
   if (problems.length === 0) {
     return (
       <div className="panel-body panel-body-compact">
-        <div className="terminal-line">未发现问题。</div>
+        <PanelEmptyState
+          compact
+          description="当前模型没有诊断问题。继续编辑或运行模型时，这里会自动更新。"
+          icon={CircleAlert}
+          title="未发现问题。"
+        />
       </div>
     );
   }
@@ -93,7 +100,12 @@ export function ProblemsPanel() {
       </div>
 
       {visibleProblems.length === 0 ? (
-        <div className="terminal-line">当前筛选下未发现问题。</div>
+        <PanelEmptyState
+          compact
+          description="切换到其它筛选标签，或继续编辑以生成新的诊断。"
+          icon={CircleAlert}
+          title="当前筛选下未发现问题。"
+        />
       ) : (
         visibleProblems.map((problem, index) => (
           <button

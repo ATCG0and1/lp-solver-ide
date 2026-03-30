@@ -4,7 +4,8 @@ import { markStartupMetric } from '../../app/startupMetrics';
 import { useIdeCommands } from '../../app/useIdeCommands';
 import type { CenterView } from '../../stores/workspaceStore';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
-import { scheduleEditorLoad } from './editorLoadScheduler';
+import { scheduleNonCriticalTask } from './editorLoadScheduler';
+import { preloadEditorRuntime } from './editorRuntimeWarmup';
 import { WelcomePage } from '../welcome/WelcomePage';
 import { SyntaxReferencePage } from '../welcome/SyntaxReferencePage';
 
@@ -27,27 +28,46 @@ export function EditorPane() {
   const closeCenterTab = useWorkspaceStore((state) => state.closeCenterTab);
   const { openModel, runModel } = useIdeCommands();
   const [shouldLoadEditor, setShouldLoadEditor] = useState(false);
+  const [shouldLoadDiagnostics, setShouldLoadDiagnostics] = useState(false);
 
   useEffect(() => {
     if (centerView !== 'editor' || shouldLoadEditor) {
       return;
     }
 
-    const cancel = scheduleEditorLoad(() => {
-      markStartupMetric('editor-requested');
-      setShouldLoadEditor(true);
+    markStartupMetric('editor-requested');
+    setShouldLoadEditor(true);
+  }, [centerView, shouldLoadEditor]);
+
+  useEffect(() => {
+    if (centerView !== 'editor' || shouldLoadDiagnostics) {
+      return;
+    }
+
+    const cancel = scheduleNonCriticalTask(() => {
+      setShouldLoadDiagnostics(true);
     });
 
-    return () => {
-      cancel();
-    };
+    return cancel;
+  }, [centerView, shouldLoadDiagnostics]);
+
+  useEffect(() => {
+    if (centerView === 'editor' || shouldLoadEditor) {
+      return;
+    }
+
+    const cancel = scheduleNonCriticalTask(() => {
+      void preloadEditorRuntime();
+    });
+
+    return cancel;
   }, [centerView, shouldLoadEditor]);
 
   return (
-    <section className="flex flex-col h-full w-full bg-[#0A0A0A] overflow-hidden">
-      <div className="flex-none border-b border-neutral-800 bg-[#0A0A0A]">
-        <div className="flex items-center justify-between pr-2">
-          <div className="flex" role="tablist" aria-label="中心标签页">
+    <section className="panel-frame panel-frame-editor">
+      <div className="editor-chrome">
+        <div className="editor-tab-strip">
+          <div className="editor-tab-list" role="tablist" aria-label="中心标签页">
             {openCenterTabs.map((tab) => {
               const label = getCenterTabLabel(tab, currentFileName);
               const isActive = centerView === tab;
@@ -55,11 +75,7 @@ export function EditorPane() {
               return (
                 <div
                   aria-selected={isActive}
-                  className={`flex items-center gap-2 px-4 py-2 cursor-pointer border-b-[2px] transition-colors select-none ${
-                    isActive
-                      ? 'border-indigo-500 text-white bg-[#0A0A0A]'
-                      : 'border-transparent text-neutral-400 hover:text-white'
-                  }`}
+                  className={`editor-tab ${isActive ? 'is-active' : ''}`.trim()}
                   key={tab}
                   onClick={() => setCenterView(tab)}
                   role="tab"
@@ -71,11 +87,11 @@ export function EditorPane() {
                     }
                   }}
                 >
-                  <span className="text-sm">{label}</span>
-                  {tab === 'editor' && isDirty ? <span className="text-xs text-indigo-400">●</span> : null}
+                  <span className="editor-tab-title">{label}</span>
+                  {tab === 'editor' && isDirty ? <span className="editor-tab-dirty">●</span> : null}
                   <button
                     aria-label={`关闭标签页：${label}`}
-                    className="flex items-center justify-center w-5 h-5 rounded hover:bg-neutral-800 text-neutral-500 hover:text-neutral-300 transition-colors"
+                    className="editor-tab-close"
                     onClick={(event) => {
                       event.stopPropagation();
                       closeCenterTab(tab);
@@ -89,10 +105,10 @@ export function EditorPane() {
             })}
           </div>
           {centerView === 'editor' ? (
-            <div className="flex items-center gap-2">
+            <div className="panel-actions">
               <button
                 aria-label="打开本地模型"
-                className="flex items-center justify-center w-7 h-7 rounded hover:bg-neutral-800 text-neutral-400 hover:text-white transition-colors"
+                className="icon-button"
                 onClick={() => void openModel()}
                 title="打开本地模型"
                 type="button"
@@ -101,7 +117,7 @@ export function EditorPane() {
               </button>
               <button
                 aria-label="运行当前模型"
-                className="flex items-center justify-center w-7 h-7 rounded bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-400 hover:text-indigo-300 transition-colors"
+                className="run-button run-button-icon"
                 onClick={() => void runModel()}
                 title="运行当前模型"
                 type="button"
@@ -112,8 +128,8 @@ export function EditorPane() {
           ) : null}
         </div>
       </div>
-      <div className="flex-1 relative overflow-hidden bg-[#0A0A0A]">
-        {centerView === 'editor' ? (
+      <div className="editor-surface">
+        {centerView === 'editor' && shouldLoadDiagnostics ? (
           <Suspense fallback={null}>
             <LazyRealtimeDiagnosticsBridge />
           </Suspense>
@@ -135,11 +151,7 @@ export function EditorPane() {
 }
 
 function EditorLoadingPlaceholder() {
-  return (
-    <div className="flex items-center justify-center h-full w-full bg-[#0A0A0A] text-neutral-500 font-mono text-sm">
-      正在加载编辑器...
-    </div>
-  );
+  return <div className="editor-loading-placeholder mono">正在加载编辑器...</div>;
 }
 
 function getCenterTabLabel(tab: CenterView, currentFileName: string) {

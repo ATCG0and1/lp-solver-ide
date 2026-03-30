@@ -1,4 +1,6 @@
+import { Logs } from 'lucide-react';
 import { useRunStore } from '../../stores/runStore';
+import { PanelEmptyState } from '../shared/PanelEmptyState';
 
 export function RunLogPanel() {
   const runLogs = useRunStore((state) => state.runLogs);
@@ -6,7 +8,12 @@ export function RunLogPanel() {
   if (runLogs.length === 0) {
     return (
       <div className="panel-body panel-body-compact">
-        <div className="terminal-line">等待求解输出...</div>
+        <PanelEmptyState
+          compact
+          description="运行模型后，这里会按时间顺序显示求解日志。"
+          icon={Logs}
+          title="等待求解输出"
+        />
       </div>
     );
   }
