@@ -1,6 +1,7 @@
-import { buildNativeModelFromInternalModel, type NativeSolveModel, type SolverCompatibility } from '../model/nativeModel';
+import type { NativeSolveModel, SolverCompatibility } from '../model/nativeModel';
 import type { Diagnostic, InternalLPModel } from '../model/types';
 import { instantiateToInternalModel } from './instantiateToInternalModel';
+import { computeSolverCompatibility, instantiateToNativeModel } from './instantiateToNativeModel';
 import { lex } from './lexer';
 import { parseTokens } from './parser';
 import { analyzeProgram } from './semantic';
@@ -8,7 +9,7 @@ import { analyzeProgram } from './semantic';
 export interface CompileLingoModelSuccess {
   ok: true;
   mode: 'lingo';
-  model: InternalLPModel;
+  model?: InternalLPModel;
   nativeModel: NativeSolveModel;
   compatibility: SolverCompatibility;
   diagnostics: Diagnostic[];
@@ -51,16 +52,20 @@ export function compileLingoModel(source: string): CompileLingoModelResult {
   }
 
   try {
-    const model = instantiateToInternalModel(parseResult.program, semanticResult.symbolTable);
+    const internalModel = instantiateToInternalModel(parseResult.program, semanticResult.symbolTable);
+    const nativeModel = instantiateToNativeModel(
+      parseResult.program,
+      semanticResult.symbolTable,
+      internalModel,
+    );
+    const compatibility = computeSolverCompatibility(nativeModel);
+
     return {
       ok: true,
       mode: 'lingo',
-      model,
-      nativeModel: buildNativeModelFromInternalModel(model, semanticResult.symbolTable.variableDomains),
-      compatibility: {
-        builtinSimplex: true,
-        highs: true,
-      },
+      model: compatibility.builtinSimplex ? internalModel : undefined,
+      nativeModel,
+      compatibility,
       diagnostics: [],
     };
   } catch (error) {

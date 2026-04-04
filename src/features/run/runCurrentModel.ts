@@ -30,6 +30,22 @@ export async function runCurrentModel(source: string): Promise<SolverResult> {
     }
 
     const model = compileResult.model;
+    if (!model) {
+      const solveInfo = buildFallbackSolveInfo({
+        compileTimeMs,
+        totalTimeMs: compileTimeMs,
+        decisionVariableCount: compileResult.nativeModel.variables.length,
+        constraintCount: compileResult.nativeModel.constraints.length,
+      });
+
+      return {
+        status: 'SOLVER_ERROR',
+        history: [],
+        logs: ['LINGO-LP 编译完成。', compileResult.compatibility.reason ?? '当前模型需要原生求解器。'],
+        solveInfo,
+      };
+    }
+
     const solveStart = getNow();
     const result = solveLp(model);
     const solveEnd = getNow();

@@ -42,6 +42,22 @@ END
     expect(result.solveInfo?.methodName).toBe('LINGO-LP 编译诊断');
   });
 
+  it('returns a solver error instead of forcing native-only models through builtin simplex', async () => {
+    const result = await runCurrentModel(`
+MODEL:
+MAX = X1 + X2;
+X1 + X2 <= 5;
+@GIN(X1);
+@FREE(X2);
+END
+`);
+
+    expect(result.status).toBe('SOLVER_ERROR');
+    expect(result.logs).toEqual(
+      expect.arrayContaining(['当前模型包含整数变量或非常规边界；内置单纯形仅支持标准连续 LP。']),
+    );
+  });
+
   it('rejects non-LINGO source with a clear product-boundary message', async () => {
     const result = await runCurrentModel(`
 max: 60x1 + 40x2

@@ -199,6 +199,27 @@ END
     );
   });
 
+  it('marks integer/free/bounded models as native-only', () => {
+    const result = compileCurrentLingoSource(`
+MODEL:
+MAX = X1 + X2;
+X1 + X2 <= 5;
+@GIN(X1);
+@FREE(X2);
+END
+`);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error('expected native-only compile to succeed');
+    }
+
+    expect(result.compatibility.builtinSimplex).toBe(false);
+    expect(result.model).toBeUndefined();
+    expect(result.nativeModel.variables.map((v) => v.kind)).toEqual(['integer', 'continuous']);
+    expect(result.nativeModel.variables.map((v) => v.lowerBound)).toEqual(['0', null]);
+  });
+
   it('accepts modern line comments in LINGO-LP models', () => {
     const result = compileCurrentLingoSource(`
 // production planning
