@@ -19,6 +19,9 @@ END
       throw new Error(`expected LINGO-LP compile to succeed: ${compileResult.diagnostics[0]?.message}`);
     }
     const model = compileResult.model;
+    if (!model) {
+      throw new Error('expected legacy simplex model for standard LP');
+    }
 
     const result = solveLp(model);
     expect(result.status).toBe('OPTIMAL');
@@ -51,6 +54,9 @@ END
       throw new Error(`expected LINGO-LP compile to succeed: ${compileResult.diagnostics[0]?.message}`);
     }
     const model = compileResult.model;
+    if (!model) {
+      throw new Error('expected legacy simplex model for infeasible LP');
+    }
 
     const result = solveLp(model);
     expect(result.status).toBe('INFEASIBLE');

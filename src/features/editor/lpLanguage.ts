@@ -12,8 +12,13 @@ export const LP_KEYWORDS = [
   'MIN',
   '@SUM',
   '@FOR',
+  '@BIN',
+  '@GIN',
+  '@FREE',
+  '@BND',
 ] as const;
-export const LP_KEYWORD_PATTERN = /\b(MODEL|SETS|ENDSETS|DATA|ENDDATA|END|MAX|MIN)\b|@(?:SUM|FOR)\b/i;
+export const LP_KEYWORD_PATTERN =
+  /\b(MODEL|SETS|ENDSETS|DATA|ENDDATA|END|MAX|MIN)\b|@(?:SUM|FOR|BIN|GIN|FREE|BND)\b/i;
 export const LP_COMMENT_PATTERN = /(?:!|\/\/|#).*$/;
 
 let languageRegistered = false;
@@ -38,7 +43,7 @@ export function registerLpLanguage(monaco: Monaco) {
     tokenizer: {
       root: [
         [LP_COMMENT_PATTERN, 'comment'],
-        [/@(?:SUM|FOR)\b/i, 'keyword'],
+        [/@(?:SUM|FOR|BIN|GIN|FREE|BND)\b/i, 'keyword'],
         [LP_KEYWORD_PATTERN, 'keyword'],
         [/(<=|>=|=|\+|-|\*)/, 'operator'],
         [/[\(\),\/;]/, 'delimiter.bracket'],

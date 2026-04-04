@@ -25,6 +25,9 @@ END
       throw new Error(`expected LINGO-LP compile to succeed: ${compileResult.diagnostics[0]?.message}`);
     }
     const model = compileResult.model;
+    if (!model) {
+      throw new Error('expected legacy simplex model for sensitivity maximization case');
+    }
 
     const result = solveLp(model);
 
@@ -56,6 +59,9 @@ END
       throw new Error(`expected LINGO-LP compile to succeed: ${compileResult.diagnostics[0]?.message}`);
     }
     const model = compileResult.model;
+    if (!model) {
+      throw new Error('expected legacy simplex model for sensitivity minimization case');
+    }
 
     const result = solveLp(model);
 

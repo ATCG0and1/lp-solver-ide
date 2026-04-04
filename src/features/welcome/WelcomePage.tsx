@@ -14,30 +14,40 @@ import { useSettingsStore } from '../../stores/settingsStore';
 import { scheduleNonCriticalTask } from '../editor/editorLoadScheduler';
 import { preloadEditorRuntime } from '../editor/editorRuntimeWarmup';
 import { useRecentFilesStore } from '../files/recentFilesStore';
+import { welcomeActionCards } from './welcomeContent';
 
 export function WelcomePage() {
-  const { createNewModel, openModel, insertCompleteExample, showSyntaxReference } = useIdeCommands();
+  const {
+    createNewModel,
+    openModel,
+    insertCompleteExample,
+    showArchitectureOverview,
+    showSyntaxReference,
+  } = useIdeCommands();
   const recentFiles = useRecentFilesStore((state) => state.recentFiles);
   const themeId = useSettingsStore((state) => state.themeId);
   const setThemeId = useSettingsStore((state) => state.setThemeId);
 
   const walkthroughCards = [
     {
-      title: 'IDE 核心功能集锦',
-      description: '了解如何查看右侧结果面板、如何联动查看行层级的诊断错误，以及底部独创的实时前瞻态单纯形表。',
+      title: '本项目技术栈与架构介绍',
+      description:
+        '从 React / Tauri / Monaco / Rust / HiGHS 到编译流水线与双引擎路由，一页看清这个工作台如何兼顾课程教学与桌面原生求解迁移。',
       icon: Settings,
-      onClick: showSyntaxReference,
+      onClick: showArchitectureOverview,
     },
     {
-      title: 'LINGO 语法速查册',
-      description: '面向新手的 @SUM, @FOR 等关键字使用规则指南，了解怎么将口语化目标转成严格的数学模型约束。',
+      title: 'LINGO 语法参考手册',
+      description:
+        '覆盖 MODEL / SETS / DATA / @SUM / @FOR 以及 @BIN / @GIN / @FREE / @BND，并明确哪些模型走内置单纯形，哪些进入 HiGHS 路线。',
       icon: BookOpen,
       onClick: showSyntaxReference,
     },
     {
       title: '集合与外部数据注入',
-      description: '直接注入一套包含集合、数据卡片与工厂产能约束的标准样例，快速感受解析树与求解联动。',
-      icon: BookOpen,
+      description:
+        '直接注入一套包含集合、数据卡片与工厂产能约束的标准样例，快速感受语义展开、模型实例化与结果联动。',
+      icon: FileText,
       onClick: insertCompleteExample,
       prewarmEditor: true,
     },
@@ -85,10 +95,10 @@ export function WelcomePage() {
     <div className="welcome-shell">
       <section className="welcome-hero">
         <p className="welcome-kicker">LP Solver IDE Workbench</p>
-        <h1 className="welcome-title">把建模、求解和单纯形推演，收束到一个连续的工作台里。</h1>
+        <h1 className="welcome-title">把建模、编译、求解与单纯形推演，收束到一个连续的课程工作台里。</h1>
         <p className="welcome-copy">
-          当前欢迎页已经接入统一主题引擎。你在这里切换的配色会同步驱动 DOM、Tailwind
-          语义色和 Monaco 编辑器，不再是割裂的两套皮肤。
+          项目采用“前端 LINGO 编译器 + 双引擎求解路线”的结构：plain continuous LP
+          保留内置单纯形与教学型 tableau，变量域与边界则沿着 HiGHS 原生桌面通道继续推进。
         </p>
         <div className="welcome-actions">
           <button
@@ -111,11 +121,28 @@ export function WelcomePage() {
             <FolderOpen className="welcome-inline-icon" />
             打开本地模型
           </button>
+          <button
+            className="welcome-secondary-action ui-pressable"
+            onClick={showArchitectureOverview}
+            type="button"
+          >
+            <Settings className="welcome-inline-icon" />
+            查看技术栈与架构
+          </button>
           <button className="ghost-button ui-pressable" onClick={showSyntaxReference} type="button">
             <BookOpen className="welcome-inline-icon" />
-            打开语法速查
+            打开语法参考
           </button>
         </div>
+      </section>
+
+      <section className="welcome-grid">
+        {welcomeActionCards.map((card) => (
+          <article className="welcome-panel" key={card.title}>
+            <h2 className="welcome-panel-title">{card.title}</h2>
+            <p className="welcome-panel-copy">{card.description}</p>
+          </article>
+        ))}
       </section>
 
       <div className="welcome-grid">
@@ -191,7 +218,7 @@ export function WelcomePage() {
             <div className="section-header">
               <div>
                 <p className="eyebrow">学习路径</p>
-                <h2 className="welcome-panel-title">从语法到可视化调试</h2>
+                <h2 className="welcome-panel-title">从架构到语法再到可视化调试</h2>
               </div>
               <GraduationCap size={16} />
             </div>

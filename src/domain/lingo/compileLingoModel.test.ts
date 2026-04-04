@@ -19,6 +19,9 @@ END
     if (!result.ok) {
       throw new Error('expected LINGO-LP compile to succeed');
     }
+    if (!result.model) {
+      throw new Error('expected legacy simplex model for minimal LP');
+    }
 
     expect(result.mode).toBe('lingo');
     expect(result.model.variableNames).toEqual(['X1', 'X2']);
@@ -49,6 +52,9 @@ END
     expect(result.ok).toBe(true);
     if (!result.ok) {
       throw new Error('expected set/data LINGO-LP compile to succeed');
+    }
+    if (!result.model) {
+      throw new Error('expected legacy simplex model for set/data LP');
     }
 
     expect(result.mode).toBe('lingo');
@@ -239,6 +245,9 @@ END
     expect(result.ok).toBe(true);
     if (!result.ok) {
       throw new Error(`expected comment-enabled LINGO-LP compile to succeed: ${result.diagnostics[0]?.message}`);
+    }
+    if (!result.model) {
+      throw new Error('expected legacy simplex model for commented LP');
     }
 
     expect(result.model.variableNames).toEqual(['X1', 'X2']);

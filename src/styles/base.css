@@ -919,6 +919,45 @@ button {
   overflow: auto;
 }
 
+.architecture-metric-grid,
+.architecture-flow-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.architecture-metric-card,
+.architecture-track-card,
+.architecture-flow-step {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--overlay-tint) 96%, transparent), transparent 34%),
+    color-mix(in srgb, var(--surface-card) 96%, transparent);
+}
+
+.architecture-metric-card {
+  min-height: 124px;
+}
+
+.architecture-metric-card .welcome-panel-title,
+.architecture-track-card .welcome-panel-title,
+.architecture-flow-step .welcome-panel-title {
+  font-size: 13px;
+}
+
+.architecture-track-card .status-pill,
+.architecture-flow-step .status-pill {
+  justify-self: start;
+}
+
+.architecture-flow-step {
+  align-content: start;
+}
+
 .editor-loading-placeholder {
   display: grid;
   place-items: center;

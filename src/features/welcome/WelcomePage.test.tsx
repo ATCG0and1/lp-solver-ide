@@ -26,8 +26,17 @@ describe('WelcomePage', () => {
     const markup = renderToStaticMarkup(<WelcomePage />);
 
     expect(markup).not.toContain('role="button"');
-    expect(markup).toMatch(/<button[^>]*>[\s\S]*IDE 核心功能集锦/);
-    expect(markup).toMatch(/<button[^>]*>[\s\S]*LINGO 语法速查册/);
+    expect(markup).toMatch(/<button[^>]*>[\s\S]*本项目技术栈与架构介绍/);
+    expect(markup).toMatch(/<button[^>]*>[\s\S]*LINGO 语法参考手册/);
+  });
+
+  it('surfaces separate learning entries for architecture and syntax references', () => {
+    const markup = renderToStaticMarkup(<WelcomePage />);
+
+    expect(markup).toContain('本项目技术栈与架构介绍');
+    expect(markup).toContain('LINGO 语法参考手册');
+    expect(markup).toContain('HiGHS');
+    expect(markup).not.toContain('IDE 核心功能集锦');
   });
 
   it('exposes theme preview controls without hardcoded neutral utility classes', () => {

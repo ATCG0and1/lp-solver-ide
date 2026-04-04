@@ -7,6 +7,7 @@ import type { CenterView } from '../../stores/workspaceStore';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { scheduleNonCriticalTask } from './editorLoadScheduler';
 import { preloadEditorRuntime } from './editorRuntimeWarmup';
+import { ArchitectureOverviewPage } from '../welcome/ArchitectureOverviewPage';
 import { WelcomePage } from '../welcome/WelcomePage';
 import { SyntaxReferencePage } from '../welcome/SyntaxReferencePage';
 
@@ -162,6 +163,8 @@ export function EditorPane() {
         ) : null}
         {centerView === 'welcome' ? (
           <WelcomePage />
+        ) : centerView === 'architecture' ? (
+          <ArchitectureOverviewPage />
         ) : centerView === 'syntax' ? (
           <SyntaxReferencePage />
         ) : shouldLoadEditor ? (
@@ -186,7 +189,11 @@ function getCenterTabLabel(tab: CenterView, currentFileName: string) {
   }
 
   if (tab === 'syntax') {
-    return '语法速查';
+    return '语法参考';
+  }
+
+  if (tab === 'architecture') {
+    return '技术栈与架构';
   }
 
   return currentFileName;

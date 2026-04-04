@@ -32,4 +32,17 @@ describe('EditorPane', () => {
     expect(markup).toContain('panel-frame panel-frame-editor editor-pane-shell');
     expect(markup).toContain('editor-surface');
   });
+
+  it('renders a dedicated architecture tab instead of falling back to the editor placeholder', () => {
+    useWorkspaceStore.setState({
+      centerView: 'architecture' as never,
+      openCenterTabs: ['welcome', 'architecture' as never],
+    });
+
+    const markup = renderToStaticMarkup(<EditorPane />);
+
+    expect(markup).toContain('技术栈与架构');
+    expect(markup).toContain('本项目技术栈与架构介绍');
+    expect(markup).not.toContain('正在加载编辑器');
+  });
 });

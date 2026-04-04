@@ -15,6 +15,10 @@ describe('lpLanguage LINGO-LP keywords', () => {
         'MIN',
         '@SUM',
         '@FOR',
+        '@BIN',
+        '@GIN',
+        '@FREE',
+        '@BND',
       ]),
     );
   });
@@ -24,6 +28,10 @@ describe('lpLanguage LINGO-LP keywords', () => {
     expect(LP_KEYWORD_PATTERN.test('@SUM')).toBe(true);
     expect(LP_KEYWORD_PATTERN.test('ENDDATA')).toBe(true);
     expect(LP_KEYWORD_PATTERN.test('MAX')).toBe(true);
+    expect(LP_KEYWORD_PATTERN.test('@BIN')).toBe(true);
+    expect(LP_KEYWORD_PATTERN.test('@GIN')).toBe(true);
+    expect(LP_KEYWORD_PATTERN.test('@FREE')).toBe(true);
+    expect(LP_KEYWORD_PATTERN.test('@BND')).toBe(true);
   });
 
   it('matches supported line comment prefixes for highlighting', () => {

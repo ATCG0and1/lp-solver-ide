@@ -5,10 +5,12 @@ import { analyzeProgram } from '../../domain/lingo/semantic';
 import type {
   ConstraintStatement,
   Expression,
+  ForBodyStatement,
   ForStatement,
   Program,
   ReferenceExpr,
   SumExpr,
+  VariableDirectiveStatement,
 } from '../../domain/lingo/ast';
 import type { SourceSpan } from '../../domain/lingo/tokenTypes';
 
@@ -293,7 +295,18 @@ function buildSymbolTable(
       addReference(statement.setName, statement.setSpan);
       const scope = new Map<string, string>();
       scope.set(statement.iterator, statement.setName);
-      visitConstraint(statement.body, scope, addReference, ensureSymbol, semanticSymbols);
+      visitForBodyStatement(statement.body, scope, addReference, ensureSymbol, semanticSymbols);
+      continue;
+    }
+
+    if (statement.type === 'VariableDirectiveStatement') {
+      visitVariableDirectiveStatement(
+        statement,
+        new Map(),
+        addReference,
+        ensureSymbol,
+        semanticSymbols,
+      );
     }
   }
 
@@ -403,8 +416,13 @@ function buildEditorStats(
       setSymbol.members.forEach((member) => {
         const scope = new Map<string, string>();
         scope.set(statement.iterator, member);
-        countExpandedConstraint(statement.body, scope);
+        visitForBodyVariables(statement.body, scope, countExpandedConstraint, visitExpressionForVariables);
       });
+      return;
+    }
+
+    if (statement.type === 'VariableDirectiveStatement') {
+      visitExpressionForVariables(statement.target, new Map());
     }
   });
 
@@ -484,6 +502,61 @@ function visitConstraint(
 ) {
   visitExpression(statement.left, scope, addReference, ensureSymbol, semanticSymbols);
   visitExpression(statement.right, scope, addReference, ensureSymbol, semanticSymbols);
+}
+
+function visitVariableDirectiveStatement(
+  statement: VariableDirectiveStatement,
+  scope: Map<string, string>,
+  addReference: (name: string, span: SourceSpan, fallback?: { kind: SymbolKind }) => SymbolRecord | null,
+  ensureSymbol: (
+    name: string,
+    kind: SymbolKind,
+    declarationSpan: SourceSpan,
+    indexSet?: string,
+  ) => SymbolRecord,
+  semanticSymbols: ReturnType<typeof analyzeProgram>['symbolTable'],
+) {
+  visitExpression(statement.target, scope, addReference, ensureSymbol, semanticSymbols);
+  if (statement.lowerBound) {
+    visitExpression(statement.lowerBound, scope, addReference, ensureSymbol, semanticSymbols);
+  }
+  if (statement.upperBound) {
+    visitExpression(statement.upperBound, scope, addReference, ensureSymbol, semanticSymbols);
+  }
+}
+
+function visitForBodyStatement(
+  statement: ForBodyStatement,
+  scope: Map<string, string>,
+  addReference: (name: string, span: SourceSpan, fallback?: { kind: SymbolKind }) => SymbolRecord | null,
+  ensureSymbol: (
+    name: string,
+    kind: SymbolKind,
+    declarationSpan: SourceSpan,
+    indexSet?: string,
+  ) => SymbolRecord,
+  semanticSymbols: ReturnType<typeof analyzeProgram>['symbolTable'],
+) {
+  if (statement.type === 'ConstraintStatement') {
+    visitConstraint(statement, scope, addReference, ensureSymbol, semanticSymbols);
+    return;
+  }
+
+  visitVariableDirectiveStatement(statement, scope, addReference, ensureSymbol, semanticSymbols);
+}
+
+function visitForBodyVariables(
+  statement: ForBodyStatement,
+  scope: Map<string, string>,
+  countExpandedConstraint: (statement: ConstraintStatement, scope: Map<string, string>) => void,
+  visitExpressionForVariables: (expression: Expression, scope: Map<string, string>) => void,
+) {
+  if (statement.type === 'ConstraintStatement') {
+    countExpandedConstraint(statement, scope);
+    return;
+  }
+
+  visitExpressionForVariables(statement.target, scope);
 }
 
 function visitExpression(

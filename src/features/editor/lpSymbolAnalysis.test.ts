@@ -68,4 +68,24 @@ END`);
     expect(analysis.variableCount).toBe(2);
     expect(analysis.constraintCount).toBe(1);
   });
+
+  it('tracks variable-domain directives inside @FOR without treating them as constraints', () => {
+    const analysis = analyzeLpSource(`MODEL:
+SETS:
+  PRODUCTS /A, B/: PROFIT, X;
+ENDSETS
+DATA:
+  PROFIT = 60 40;
+  CAP = 10;
+ENDDATA
+MAX = @SUM(PRODUCTS(I): PROFIT(I) * X(I));
+@SUM(PRODUCTS(I): X(I)) <= CAP;
+@FOR(PRODUCTS(I): @BIN(X(I)));
+END`);
+
+    expect(analysis.diagnostics).toEqual([]);
+    expect(analysis.variableCount).toBe(2);
+    expect(analysis.constraintCount).toBe(1);
+    expect(analysis.symbolTable.get('X')?.references.length).toBeGreaterThan(0);
+  });
 });

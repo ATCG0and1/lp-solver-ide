@@ -1,7 +1,7 @@
 import { useIdeCommands } from '../../app/useIdeCommands';
 import { MathFormula, MathText } from '../math/MathText';
 import { MATH_NOTATION } from '../math/mathNotation';
-import { supportedSyntax, syntaxBlocks, unsupportedSyntax } from './welcomeContent';
+import { solverRoutingNotes, supportedSyntax, syntaxBlocks, unsupportedSyntax } from './welcomeContent';
 
 export function SyntaxReferencePage() {
   const { createNewModel, showWelcomePage } = useIdeCommands();
@@ -9,10 +9,12 @@ export function SyntaxReferencePage() {
   return (
     <div className="welcome-shell syntax-shell">
       <section className="welcome-hero">
-        <p className="welcome-kicker">LINGO-LP</p>
-        <h1 className="welcome-title">LINGO-LP 子集语法</h1>
+        <p className="welcome-kicker">LINGO-LP Phase 1</p>
+        <h1 className="welcome-title">LINGO 语法参考手册</h1>
         <p className="welcome-copy">
-          当前阶段只聚焦标准线性规划。写法尽量贴近 LINGO，但范围严格收敛到可静态分析、可教学展示的 LP 子集。
+          当前文法收敛在课程级 LINGO-LP 子集：既保留 MODEL / SETS / DATA / @SUM / @FOR 的可读性，
+          也纳入 @BIN / @GIN / @FREE / @BND 这类变量域指令，并明确标出哪些模型继续走内置单纯形，
+          哪些属于 HiGHS 原生桌面求解迁移路径。
         </p>
         <div className="welcome-actions">
           <button className="run-button" onClick={createNewModel} type="button">
@@ -41,16 +43,24 @@ export function SyntaxReferencePage() {
             ))}
           </ul>
         </article>
+        <article className="welcome-panel">
+          <h2 className="welcome-panel-title">求解路由边界</h2>
+          <ul className="syntax-list">
+            {solverRoutingNotes.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </article>
       </section>
 
       <section className="welcome-panel syntax-math-panel">
         <div className="syntax-math-head">
           <div>
-            <h2 className="welcome-panel-title">标准 LP 数学视图</h2>
+            <h2 className="welcome-panel-title">线性模型的数学视图</h2>
             <MathText
               as="p"
               className="welcome-panel-copy"
-              value="语法说明现在支持 LaTeX 公式渲染，便于把 LINGO-LP 写法直接映射到标准形式。"
+              value="语法页同时给出数学视图：plain LP 可映射到标准教学形式，带变量域与边界的模型则会额外携带整数、二元或自由变量约束。"
             />
           </div>
         </div>
@@ -86,12 +96,12 @@ export function SyntaxReferencePage() {
             <MathFormula
               className="syntax-math-formula"
               displayMode
-              formula={MATH_NOTATION.standardDomain}
+              formula={'l \\le x \\le u,\\; x_j \\in \\{0,1\\} \\; / \\; \\mathbb{Z} \\; / \\; \\mathbb{R}'}
             />
             <MathText
               as="p"
               className="welcome-panel-copy"
-              value="当前求解器聚焦标准 LP，因此默认强调非负变量约束。"
+              value="用 @BIN / @GIN / @FREE / @BND 明确变量域与上下界，比“默认全部非负”更接近真实课程模型。"
             />
           </article>
           <article className="syntax-math-card">

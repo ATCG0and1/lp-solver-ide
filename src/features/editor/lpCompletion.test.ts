@@ -34,4 +34,10 @@ describe('lpCompletion helpers', () => {
     expect(labels).toEqual(expect.arrayContaining(['PROFIT', 'X', 'CAP', '@SUM']));
     expect(labels).not.toEqual(expect.arrayContaining(['PRODUCTS']));
   });
+
+  it('suggests native variable-domain directives in statement context', () => {
+    const labels = getCompletionEntries(LINGO_SOURCE, '@').map((entry) => entry.label);
+
+    expect(labels).toEqual(expect.arrayContaining(['@BIN', '@GIN', '@FREE', '@BND']));
+  });
 });

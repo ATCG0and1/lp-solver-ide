@@ -108,8 +108,11 @@ function detectCompletionContext(linePrefix: string): CompletionContext {
     return 'set-only';
   }
 
+  if (/^\s*@?$/.test(linePrefix)) {
+    return 'general';
+  }
+
   if (
-    /^\s*$/.test(linePrefix) ||
     /(?:=|:|<=|>=|\+|-|\*|\()\s*[A-Za-z_0-9@]*$/i.test(linePrefix)
   ) {
     return 'expression';

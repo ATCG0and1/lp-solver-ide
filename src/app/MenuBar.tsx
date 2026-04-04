@@ -33,6 +33,7 @@ export function MenuBar() {
     exportReport,
     insertCompleteExample,
     showWelcomePage,
+    showArchitectureOverview,
     showSyntaxReference,
     showEditorView,
   } = useIdeCommands();
@@ -149,8 +150,11 @@ export function MenuBar() {
           <DropdownMenu.Item className="menu-item" onSelect={() => showWelcomePage()}>
             欢迎页
           </DropdownMenu.Item>
+          <DropdownMenu.Item className="menu-item" onSelect={() => showArchitectureOverview()}>
+            技术栈与架构
+          </DropdownMenu.Item>
           <DropdownMenu.Item className="menu-item" onSelect={() => showSyntaxReference()}>
-            语法速查
+            语法参考
           </DropdownMenu.Item>
           <DropdownMenu.Item className="menu-item" onSelect={() => setDisplayMode('fraction')}>
             切到分数显示
