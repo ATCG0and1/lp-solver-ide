@@ -1,7 +1,7 @@
 import Fraction from 'fraction.js';
 
 import type { NativeSolveModel } from '../../domain/model/nativeModel';
-import type { SolverResult, SolverStatus } from '../../domain/model/types';
+import type { ConstraintSummary, SolverResult, SolverStatus } from '../../domain/model/types';
 import { invokeTauri } from '../../infrastructure/tauri/invokeTauri';
 
 interface NativeNamedValue {
@@ -27,6 +27,16 @@ export async function solveWithHighs(nativeModel: NativeSolveModel): Promise<Sol
       wantDuals: true,
     },
   });
+  const solution = toFractionMap(response.variableValues);
+  const reducedCosts = toFractionMap(response.reducedCosts);
+  const shadowPrices = toFractionMap(response.rowDuals);
+  const slackValues = buildSlackValues(nativeModel, response.rowValues);
+  const constraintSummaries = buildConstraintSummaries(nativeModel, response.rowValues, response.rowDuals);
+  const logs = response.logs.length > 0 ? [...response.logs] : [`HiGHS 返回状态：${response.status}`];
+
+  if (response.status === 'UNBOUNDED_OR_INFEASIBLE') {
+    logs.push('HiGHS 返回 UnboundedOrInfeasible；当前前端暂以求解错误展示，请进一步检查模型可行性。');
+  }
 
   return {
     status: normalizeStatus(response.status),
@@ -57,9 +67,13 @@ export async function solveWithHighs(nativeModel: NativeSolveModel): Promise<Sol
     constraintLabels: nativeModel.constraints.map((constraint) => constraint.label),
     objectiveValue:
       typeof response.objectiveValue === 'number' ? new Fraction(response.objectiveValue) : undefined,
-    solution: toFractionMap(response.variableValues),
+    solution,
+    reducedCosts,
+    shadowPrices,
+    slackValues,
+    constraintSummaries,
     history: [],
-    logs: response.logs.length > 0 ? response.logs : [`HiGHS 返回状态：${response.status}`],
+    logs,
   };
 }
 
@@ -71,6 +85,71 @@ function toFractionMap(values: NativeNamedValue[]) {
   return Object.fromEntries(
     values.map((entry) => [entry.name, new Fraction(entry.value)]),
   );
+}
+
+function buildSlackValues(nativeModel: NativeSolveModel, rowValues: NativeNamedValue[]) {
+  if (nativeModel.constraints.length === 0) {
+    return undefined;
+  }
+
+  return Object.fromEntries(
+    nativeModel.constraints.map((constraint) => [
+      constraint.label,
+      computeSlackOrSurplus(constraint.relation, new Fraction(findNamedValue(rowValues, constraint.label) ?? 0), new Fraction(constraint.rhs)),
+    ]),
+  );
+}
+
+function buildConstraintSummaries(
+  nativeModel: NativeSolveModel,
+  rowValues: NativeNamedValue[],
+  rowDuals: NativeNamedValue[],
+): ConstraintSummary[] | undefined {
+  if (nativeModel.constraints.length === 0) {
+    return undefined;
+  }
+
+  return nativeModel.constraints.map((constraint) => {
+    const activity = new Fraction(findNamedValue(rowValues, constraint.label) ?? 0);
+    const shadowPrice = new Fraction(findNamedValue(rowDuals, constraint.label) ?? 0);
+    const slackOrSurplus = computeSlackOrSurplus(
+      constraint.relation,
+      activity,
+      new Fraction(constraint.rhs),
+    );
+
+    return {
+      label: constraint.label,
+      relation: constraint.relation,
+      activityValue: slackOrSurplus,
+      shadowPrice,
+      status: getConstraintStatus(constraint.relation, slackOrSurplus),
+    };
+  });
+}
+
+function computeSlackOrSurplus(relation: '<=' | '>=' | '=', activity: Fraction, rhs: Fraction) {
+  if (relation === '<=') {
+    return rhs.sub(activity);
+  }
+
+  if (relation === '>=') {
+    return activity.sub(rhs);
+  }
+
+  return new Fraction(0);
+}
+
+function getConstraintStatus(relation: '<=' | '>=' | '=', slackOrSurplus: Fraction) {
+  if (slackOrSurplus.compare(0) === 0) {
+    return 'binding' as const;
+  }
+
+  return relation === '>=' ? ('surplus' as const) : ('slack' as const);
+}
+
+function findNamedValue(values: NativeNamedValue[], name: string) {
+  return values.find((entry) => entry.name === name)?.value;
 }
 
 function normalizeStatus(status: string): Exclude<SolverStatus, 'IDLE' | 'RUNNING' | 'PARSE_ERROR'> {

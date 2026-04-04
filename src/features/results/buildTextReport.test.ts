@@ -1,8 +1,19 @@
 import Fraction from 'fraction.js';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { compileCurrentLingoSource } from '../../domain/lingo/currentLingoSource';
+import { solveWithHighs } from '../run/solveWithHighs';
+import {
+  resetInvokeTauriTestState,
+  setInvokeMock,
+  setTauriAvailabilityOverride,
+} from '../../infrastructure/tauri/invokeTauri';
 import { buildTextReport } from './buildTextReport';
 
 describe('buildTextReport', () => {
+  afterEach(() => {
+    resetInvokeTauriTestState();
+  });
+
   it('renders a Chinese LP report with reduced costs and shadow prices', () => {
     const report = buildTextReport(
       {
@@ -73,5 +84,61 @@ describe('buildTextReport', () => {
     expect(report).toContain('x3\t0\t-1/4');
     expect(report).toContain('约束\t类型\t松弛/剩余\t影子价格\t状态');
     expect(report).toContain('r1\t<=\t0\t3/4\t绑定');
+  });
+
+  it('renders HiGHS-native results with reduced costs and shadow prices', async () => {
+    const compileResult = compileCurrentLingoSource(`
+MODEL:
+MAX = 5 * X1 + 4 * X2 + X3;
+
+R1: 6 * X1 + 4 * X2 + X3 <= 24;
+R2: X1 + 2 * X2 + X3 <= 6;
+
+X1 >= 0;
+X2 >= 0;
+X3 >= 0;
+END
+`);
+    if (!compileResult.ok) {
+      throw new Error(`expected LINGO-LP compile to succeed: ${compileResult.diagnostics[0]?.message}`);
+    }
+
+    setTauriAvailabilityOverride(true);
+    setInvokeMock(
+      vi.fn().mockResolvedValue({
+        status: 'OPTIMAL',
+        objectiveValue: 21,
+        variableValues: [
+          { name: 'X1', value: 3 },
+          { name: 'X2', value: 1.5 },
+          { name: 'X3', value: 0 },
+        ],
+        reducedCosts: [
+          { name: 'X1', value: 0 },
+          { name: 'X2', value: 0 },
+          { name: 'X3', value: -0.25 },
+        ],
+        rowValues: [
+          { name: 'R1', value: 24 },
+          { name: 'R2', value: 6 },
+        ],
+        rowDuals: [
+          { name: 'R1', value: 0.75 },
+          { name: 'R2', value: 0.5 },
+        ],
+        logs: ['HiGHS model status: Optimal'],
+        solverName: 'HiGHS',
+      }),
+    );
+
+    const result = await solveWithHighs(compileResult.nativeModel);
+    const report = buildTextReport(result, 'fraction');
+
+    expect(report).toContain('求解器\tHiGHS');
+    expect(report).toContain('算法\tNative LP/MIP solve');
+    expect(report).toContain('变量\t值\t检验数');
+    expect(report).toContain('X3\t0\t-1/4');
+    expect(report).toContain('约束\t类型\t松弛/剩余\t影子价格\t状态');
+    expect(report).toContain('R1\t<=\t0\t3/4\t绑定');
   });
 });
