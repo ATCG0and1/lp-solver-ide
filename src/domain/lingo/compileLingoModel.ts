@@ -56,7 +56,7 @@ export function compileLingoModel(source: string): CompileLingoModelResult {
       ok: true,
       mode: 'lingo',
       model,
-      nativeModel: buildNativeModelFromInternalModel(model),
+      nativeModel: buildNativeModelFromInternalModel(model, semanticResult.symbolTable.variableDomains),
       compatibility: {
         builtinSimplex: true,
         highs: true,

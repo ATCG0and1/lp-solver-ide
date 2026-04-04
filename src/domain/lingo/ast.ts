@@ -27,7 +27,10 @@ export interface DataAssignment {
   span: SourceSpan;
 }
 
-export type Statement = ObjectiveStatement | ConstraintStatement | ForStatement;
+export type Statement = ObjectiveStatement | ConstraintStatement | ForStatement | VariableDirectiveStatement;
+export type ForBodyStatement = ConstraintStatement | VariableDirectiveStatement;
+export type VariableDirectiveKind = '@BIN' | '@GIN' | '@FREE' | '@BND';
+export type VariableDirectiveTarget = IdentifierExpr | ReferenceExpr;
 
 export interface ObjectiveStatement {
   type: 'ObjectiveStatement';
@@ -52,7 +55,16 @@ export interface ForStatement {
   iterator: string;
   setSpan: SourceSpan;
   iteratorSpan: SourceSpan;
-  body: ConstraintStatement;
+  body: ForBodyStatement;
+  span: SourceSpan;
+}
+
+export interface VariableDirectiveStatement {
+  type: 'VariableDirectiveStatement';
+  directive: VariableDirectiveKind;
+  target: VariableDirectiveTarget;
+  lowerBound?: NumberLiteral;
+  upperBound?: NumberLiteral;
   span: SourceSpan;
 }
 

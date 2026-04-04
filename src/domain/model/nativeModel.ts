@@ -10,6 +10,8 @@ export interface NativeVariableSpec {
   upperBound: string | null;
 }
 
+export type NativeVariableDomainSpec = Omit<NativeVariableSpec, 'name'>;
+
 export interface NativeConstraintCoefficient {
   column: number;
   value: string;
@@ -36,17 +38,23 @@ export interface SolverCompatibility {
   reason?: string;
 }
 
-export function buildNativeModelFromInternalModel(model: InternalLPModel): NativeSolveModel {
+export function buildNativeModelFromInternalModel(
+  model: InternalLPModel,
+  variableDomains?: ReadonlyMap<string, NativeVariableDomainSpec>,
+): NativeSolveModel {
   return {
     name: model.name,
     objectiveSense: model.objectiveSense,
     objective: model.c.map(fractionToString),
-    variables: model.variableNames.map((name) => ({
-      name,
-      kind: 'continuous',
-      lowerBound: '0',
-      upperBound: null,
-    })),
+    variables: model.variableNames.map((name) => {
+      const domain = variableDomains?.get(name);
+      return {
+        name,
+        kind: domain?.kind ?? 'continuous',
+        lowerBound: domain ? domain.lowerBound : '0',
+        upperBound: domain ? domain.upperBound : null,
+      };
+    }),
     constraints: model.constraintLabels.map((label, rowIndex) => ({
       label,
       relation: model.constraintTypes[rowIndex],

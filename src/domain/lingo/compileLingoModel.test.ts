@@ -57,22 +57,145 @@ END
     expect(result.model.c.map((item) => item.toFraction(true))).toEqual(['60', '40']);
   });
 
-  it('returns a clear diagnostic for unsupported integer syntax', () => {
+  it('accepts binary, integer, free, and bounded variable directives', () => {
+    const result = compileCurrentLingoSource(`
+MODEL:
+MAX = X1 + X2 + X3 + X4;
+X1 + X2 + X3 + X4 <= 10;
+@BIN(X1);
+@GIN(X2);
+@FREE(X3);
+@BND(-5, X4, 8);
+END
+`);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error('expected directive-enabled compile to succeed');
+    }
+
+    expect(result.nativeModel.variables).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'X1', kind: 'binary', lowerBound: '0', upperBound: '1' }),
+        expect.objectContaining({ name: 'X2', kind: 'integer', lowerBound: '0', upperBound: null }),
+        expect.objectContaining({ name: 'X3', kind: 'continuous', lowerBound: null, upperBound: null }),
+        expect.objectContaining({ name: 'X4', kind: 'continuous', lowerBound: '-5', upperBound: '8' }),
+      ]),
+    );
+  });
+
+  it('expands variable directives inside @FOR', () => {
+    const result = compileCurrentLingoSource(`
+MODEL:
+SETS:
+  PRODUCTS /A, B/: PROFIT, X;
+ENDSETS
+
+DATA:
+  PROFIT = 5 6;
+ENDDATA
+
+MAX = @SUM(PRODUCTS(I): PROFIT(I) * X(I));
+@SUM(PRODUCTS(I): X(I)) <= 5;
+@FOR(PRODUCTS(I): @BIN(X(I)));
+END
+`);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error('expected @FOR directive compile to succeed');
+    }
+
+    expect(result.nativeModel.variables).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'X(A)', kind: 'binary', lowerBound: '0', upperBound: '1' }),
+        expect.objectContaining({ name: 'X(B)', kind: 'binary', lowerBound: '0', upperBound: '1' }),
+      ]),
+    );
+  });
+
+  it('rejects conflicting duplicate directives', () => {
     const result = compileCurrentLingoSource(`
 MODEL:
 MAX = X1;
+X1 <= 1;
 @BIN(X1);
+@GIN(X1);
 END
 `);
 
     expect(result.ok).toBe(false);
     if (result.ok) {
-      throw new Error('expected unsupported syntax to fail');
+      throw new Error('expected conflicting directives to fail');
     }
 
-    expect(result.mode).toBe('lingo');
     expect(result.diagnostics.map((diagnostic) => diagnostic.message)).toEqual(
-      expect.arrayContaining(['当前仅支持标准 LP 子集，不支持 "@BIN"。']),
+      expect.arrayContaining(['变量 "X1" 的类型声明冲突。']),
+    );
+  });
+
+  it('rejects invalid bound ranges', () => {
+    const result = compileCurrentLingoSource(`
+MODEL:
+MAX = X1;
+X1 <= 5;
+@BND(8, X1, -5);
+END
+`);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error('expected invalid bounds to fail');
+    }
+
+    expect(result.diagnostics.map((diagnostic) => diagnostic.message)).toEqual(
+      expect.arrayContaining(['变量 "X1" 的下界不能大于上界。']),
+    );
+  });
+
+  it('rejects non-scalar domain directives outside @FOR expansion', () => {
+    const result = compileCurrentLingoSource(`
+MODEL:
+SETS:
+  PRODUCTS /A, B/: PROFIT, X;
+ENDSETS
+
+DATA:
+  PROFIT = 5 6;
+ENDDATA
+
+MAX = @SUM(PRODUCTS(I): PROFIT(I) * X(I));
+@SUM(PRODUCTS(I): X(I)) <= 5;
+@BIN(X);
+END
+`);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error('expected non-scalar directive to fail');
+    }
+
+    expect(result.diagnostics.map((diagnostic) => diagnostic.message)).toEqual(
+      expect.arrayContaining(['变量域指令中的 "X" 必须通过索引或 @FOR 展开到标量变量。']),
+    );
+  });
+
+  it('rejects directives on unknown variables', () => {
+    const result = compileCurrentLingoSource(`
+MODEL:
+MAX = X1;
+X1 <= 5;
+@GIN(X2);
+END
+`);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error('expected unknown directive target to fail');
+    }
+
+    expect(result.diagnostics.map((diagnostic) => diagnostic.message)).toEqual(
+      expect.arrayContaining(['变量域指令引用了未声明的决策变量 "X2"。']),
     );
   });
 

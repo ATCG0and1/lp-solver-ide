@@ -111,6 +111,10 @@ function expandConstraints(program: Program, symbolTable: SymbolTable): Expanded
       continue;
     }
 
+    if (statement.body.type !== 'ConstraintStatement') {
+      continue;
+    }
+
     const setSymbol = symbolTable.sets.get(statement.setName);
     if (!setSymbol) {
       throw new Error(`未声明集合 "${statement.setName}"。`);

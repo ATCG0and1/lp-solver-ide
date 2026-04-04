@@ -3,10 +3,14 @@ import type {
   ConstraintStatement,
   DataAssignment,
   Expression,
+  ForBodyStatement,
   ForStatement,
   ObjectiveStatement,
   Program,
   SetDefinition,
+  VariableDirectiveKind,
+  VariableDirectiveStatement,
+  VariableDirectiveTarget,
 } from './ast';
 import type { BinaryExpr, IdentifierExpr, NumberLiteral, ReferenceExpr, SumExpr, UnaryExpr } from './ast';
 import type { SourceSpan, Token, TokenType } from './tokenTypes';
@@ -202,6 +206,10 @@ class LingoParser {
       return this.parseForStatement();
     }
 
+    if (this.check('ATWORD') && isVariableDirective(this.peek().lexeme)) {
+      return this.parseVariableDirectiveStatement(true);
+    }
+
     return this.parseConstraintStatement(true);
   }
 
@@ -230,7 +238,7 @@ class LingoParser {
     this.consume('RPAREN', '集合迭代器缺少 ")"。');
     this.consume('COLON', '@FOR 条件缺少 ":"。');
 
-    const body = this.parseConstraintStatement(false);
+    const body = this.parseForBodyStatement();
     this.consume('RPAREN', '@FOR 缺少结束 ")"。');
     const semicolon = this.consume('SEMICOLON', '@FOR 语句缺少 ";"。');
 
@@ -247,6 +255,87 @@ class LingoParser {
       body,
       span: mergeSpans(atWord.span, (semicolon ?? atWord).span),
     };
+  }
+
+  private parseForBodyStatement(): ForBodyStatement | null {
+    if (this.check('ATWORD') && isVariableDirective(this.peek().lexeme)) {
+      return this.parseVariableDirectiveStatement(false);
+    }
+
+    return this.parseConstraintStatement(false);
+  }
+
+  private parseVariableDirectiveStatement(expectSemicolon: boolean): VariableDirectiveStatement | null {
+    const directiveToken = this.advance();
+    const directive = directiveToken.lexeme.toUpperCase() as VariableDirectiveKind;
+    this.consume('LPAREN', `${directive} 后缺少 "("。`);
+
+    let lowerBound: NumberLiteral | undefined;
+    let upperBound: NumberLiteral | undefined;
+    let target: VariableDirectiveTarget | null = null;
+
+    if (directive === '@BND') {
+      lowerBound = this.parseSignedNumberLiteral() ?? undefined;
+      this.consume('COMMA', '@BND 缺少第一个逗号。');
+      target = this.parseVariableDirectiveTarget();
+      this.consume('COMMA', '@BND 缺少第二个逗号。');
+      upperBound = this.parseSignedNumberLiteral() ?? undefined;
+    } else {
+      target = this.parseVariableDirectiveTarget();
+    }
+
+    const closing = this.consume('RPAREN', `${directive} 缺少结束 ")"。`);
+    const semicolon = expectSemicolon
+      ? this.consume('SEMICOLON', `${directive} 语句缺少 ";"。`)
+      : null;
+
+    if (!target || (directive === '@BND' && (!lowerBound || !upperBound))) {
+      return null;
+    }
+
+    return {
+      type: 'VariableDirectiveStatement',
+      directive,
+      target,
+      lowerBound,
+      upperBound,
+      span: mergeSpans(directiveToken.span, (semicolon ?? closing ?? directiveToken).span),
+    };
+  }
+
+  private parseVariableDirectiveTarget(): VariableDirectiveTarget | null {
+    const token = this.consume('IDENTIFIER', '变量域指令缺少变量名称。');
+    if (!token) {
+      return null;
+    }
+
+    if (!this.match('LPAREN')) {
+      return {
+        type: 'IdentifierExpr',
+        name: token.lexeme,
+        span: token.span,
+      } satisfies IdentifierExpr;
+    }
+
+    const args: Expression[] = [];
+    if (!this.check('RPAREN')) {
+      do {
+        const argument = this.parseExpression();
+        if (!argument) {
+          break;
+        }
+        args.push(argument);
+      } while (this.match('COMMA'));
+    }
+
+    const closing = this.consume('RPAREN', '变量索引缺少 ")"。') ?? token;
+    return {
+      type: 'ReferenceExpr',
+      target: token.lexeme,
+      targetSpan: token.span,
+      args,
+      span: mergeSpans(token.span, closing.span),
+    } satisfies ReferenceExpr;
   }
 
   private parseConstraintStatement(expectSemicolon: boolean): ConstraintStatement | null {
@@ -610,4 +699,9 @@ function mergeSpans(left: SourceSpan, right: SourceSpan): SourceSpan {
     endLine: right.endLine,
     endColumn: right.endColumn,
   };
+}
+
+function isVariableDirective(lexeme: string) {
+  const normalized = lexeme.toUpperCase();
+  return normalized === '@BIN' || normalized === '@GIN' || normalized === '@FREE' || normalized === '@BND';
 }
