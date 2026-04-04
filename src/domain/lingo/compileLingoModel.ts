@@ -1,3 +1,4 @@
+import { buildNativeModelFromInternalModel, type NativeSolveModel, type SolverCompatibility } from '../model/nativeModel';
 import type { Diagnostic, InternalLPModel } from '../model/types';
 import { instantiateToInternalModel } from './instantiateToInternalModel';
 import { lex } from './lexer';
@@ -8,6 +9,8 @@ export interface CompileLingoModelSuccess {
   ok: true;
   mode: 'lingo';
   model: InternalLPModel;
+  nativeModel: NativeSolveModel;
+  compatibility: SolverCompatibility;
   diagnostics: Diagnostic[];
 }
 
@@ -48,10 +51,16 @@ export function compileLingoModel(source: string): CompileLingoModelResult {
   }
 
   try {
+    const model = instantiateToInternalModel(parseResult.program, semanticResult.symbolTable);
     return {
       ok: true,
       mode: 'lingo',
-      model: instantiateToInternalModel(parseResult.program, semanticResult.symbolTable),
+      model,
+      nativeModel: buildNativeModelFromInternalModel(model),
+      compatibility: {
+        builtinSimplex: true,
+        highs: true,
+      },
       diagnostics: [],
     };
   } catch (error) {
