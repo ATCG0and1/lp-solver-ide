@@ -1,7 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  resetInvokeTauriTestState,
+  setInvokeMock,
+  setTauriAvailabilityOverride,
+} from '../../infrastructure/tauri/invokeTauri';
 import { runCurrentModel } from './runCurrentModel';
 
 describe('runCurrentModel', () => {
+  afterEach(() => {
+    resetInvokeTauriTestState();
+  });
+
   it('solves a valid LINGO-LP model through the compile pipeline', async () => {
     const result = await runCurrentModel(`
 MODEL:
@@ -42,7 +51,72 @@ END
     expect(result.solveInfo?.methodName).toBe('LINGO-LP 编译诊断');
   });
 
-  it('returns a solver error instead of forcing native-only models through builtin simplex', async () => {
+  it('keeps plain continuous LP models on the builtin simplex path', async () => {
+    const invoke = vi.fn();
+    setInvokeMock(invoke);
+
+    const result = await runCurrentModel(`
+MODEL:
+MAX = 3 * X1 + 2 * X2;
+X1 + X2 <= 4;
+X1 >= 0;
+X2 >= 0;
+END
+`);
+
+    expect(result.status).toBe('OPTIMAL');
+    expect(result.solveInfo?.methodName).toBe('单纯形法');
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('routes native-only models to highs', async () => {
+    const invoke = vi.fn().mockResolvedValue({
+      status: 'OPTIMAL',
+      objectiveValue: 7,
+      variableValues: [
+        { name: 'X1', value: 5 },
+        { name: 'X2', value: 2 },
+      ],
+      reducedCosts: [],
+      rowValues: [],
+      rowDuals: [],
+      logs: ['HiGHS model status: Optimal'],
+      solverName: 'HiGHS',
+    });
+    setTauriAvailabilityOverride(true);
+    setInvokeMock(invoke);
+
+    const result = await runCurrentModel(`
+MODEL:
+MAX = X1 + X2;
+X1 + X2 <= 5;
+@GIN(X1);
+@FREE(X2);
+END
+`);
+
+    expect(result.status).toBe('OPTIMAL');
+    expect(result.solveInfo?.solverName).toBe('HiGHS');
+    expect(invoke).toHaveBeenCalledWith(
+      'solve_with_highs',
+      expect.objectContaining({
+        request: expect.objectContaining({
+          wantDuals: true,
+          model: expect.objectContaining({
+            objectiveSense: 'max',
+            variables: expect.arrayContaining([
+              expect.objectContaining({ name: 'X1', kind: 'integer' }),
+              expect.objectContaining({ name: 'X2', kind: 'continuous', lowerBound: null }),
+            ]),
+          }),
+        }),
+      }),
+    );
+  });
+
+  it('returns a clear message when a native-only model is run without tauri', async () => {
+    setTauriAvailabilityOverride(false);
+
     const result = await runCurrentModel(`
 MODEL:
 MAX = X1 + X2;
@@ -54,7 +128,7 @@ END
 
     expect(result.status).toBe('SOLVER_ERROR');
     expect(result.logs).toEqual(
-      expect.arrayContaining(['当前模型包含整数变量或非常规边界；内置单纯形仅支持标准连续 LP。']),
+      expect.arrayContaining(['该模型需要 HiGHS 原生求解器；请在桌面版 Tauri 环境中运行。']),
     );
   });
 

@@ -1,6 +1,8 @@
 import { compileCurrentLingoSource } from '../../domain/lingo/currentLingoSource';
 import type { Diagnostic, ParseIssue, SolveInfo, SolverResult } from '../../domain/model/types';
 import { solveLp } from '../../domain/solver/simplexSolver';
+import { TauriInvokeUnavailableError } from '../../infrastructure/tauri/invokeTauri';
+import { solveWithHighs } from './solveWithHighs';
 
 export async function runCurrentModel(source: string): Promise<SolverResult> {
   const compileStart = getNow();
@@ -27,6 +29,61 @@ export async function runCurrentModel(source: string): Promise<SolverResult> {
         parseErrors: compileResult.diagnostics.map(toParseIssue),
         solveInfo,
       };
+    }
+
+    if (!compileResult.compatibility.builtinSimplex) {
+      const solveStart = getNow();
+
+      try {
+        const result = await solveWithHighs(compileResult.nativeModel);
+        const solveEnd = getNow();
+        const solveTimeMs = solveEnd - solveStart;
+        const totalTimeMs = solveEnd - compileStart;
+        const heapAfter = getHeapBytes();
+        const solveInfo: SolveInfo = {
+          ...(result.solveInfo ?? buildFallbackSolveInfo({ solverName: 'HiGHS', methodName: 'Native LP/MIP solve' })),
+          compileTimeMs,
+          solveTimeMs,
+          totalTimeMs,
+          heapDeltaBytes:
+            typeof heapBefore === 'number' && typeof heapAfter === 'number'
+              ? Math.max(0, heapAfter - heapBefore)
+              : undefined,
+        };
+
+        return {
+          ...result,
+          solveInfo,
+          logs: [
+            'LINGO-LP 编译完成。',
+            `求解器：${solveInfo.methodName}。`,
+            `统计：${solveInfo.constraintCount} 个约束，${solveInfo.decisionVariableCount} 个决策变量，${solveInfo.matrixNonZeroCount} 个非零系数。`,
+            `耗时：编译 ${formatDurationMs(compileTimeMs)}，求解 ${formatDurationMs(solveTimeMs)}，总计 ${formatDurationMs(totalTimeMs)}。`,
+            ...result.logs,
+          ],
+        };
+      } catch (error) {
+        if (error instanceof TauriInvokeUnavailableError) {
+          const totalTimeMs = getNow() - compileStart;
+          const solveInfo = buildFallbackSolveInfo({
+            solverName: 'HiGHS',
+            methodName: 'Native LP/MIP solve',
+            compileTimeMs,
+            totalTimeMs,
+            decisionVariableCount: compileResult.nativeModel.variables.length,
+            constraintCount: compileResult.nativeModel.constraints.length,
+          });
+
+          return {
+            status: 'SOLVER_ERROR',
+            history: [],
+            logs: ['LINGO-LP 编译完成。', '该模型需要 HiGHS 原生求解器；请在桌面版 Tauri 环境中运行。'],
+            solveInfo,
+          };
+        }
+
+        throw error;
+      }
     }
 
     const model = compileResult.model;
