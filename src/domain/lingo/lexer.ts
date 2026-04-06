@@ -64,6 +64,11 @@ class LingoLexer {
         continue;
       }
 
+      if (char === '"') {
+        this.scanString(startLine, startColumn);
+        continue;
+      }
+
       if (isDigit(char)) {
         this.scanNumber(startLine, startColumn);
         continue;
@@ -172,6 +177,27 @@ class LingoLexer {
     }
 
     this.pushToken('NUMBER', startLine, startColumn);
+  }
+
+  private scanString(startLine: number, startColumn: number) {
+    this.advance();
+
+    while (!this.isAtEnd() && this.peek() !== '"' && !isNewline(this.peek())) {
+      this.advance();
+    }
+
+    if (this.isAtEnd() || isNewline(this.peek())) {
+      this.addDiagnostic('字符串缺少结束双引号。', startLine, startColumn, this.line, this.column);
+      return;
+    }
+
+    const value = this.source.slice(this.offsetFrom(startLine, startColumn) + 1, this.current);
+    this.advance();
+    this.tokens.push({
+      type: 'STRING',
+      lexeme: value,
+      span: createSpan(startLine, startColumn, this.line, this.column),
+    });
   }
 
   private scanIdentifier(startLine: number, startColumn: number) {

@@ -1,3 +1,4 @@
+import type { ExternalDataRequest } from '../model/externalData';
 import type { NativeSolveModel, SolverCompatibility } from '../model/nativeModel';
 import type { Diagnostic, InternalLPModel } from '../model/types';
 import { instantiateToInternalModel } from './instantiateToInternalModel';
@@ -12,6 +13,7 @@ export interface CompileLingoModelSuccess {
   model?: InternalLPModel;
   nativeModel: NativeSolveModel;
   compatibility: SolverCompatibility;
+  unresolvedExternalDataRequests: ExternalDataRequest[];
   diagnostics: Diagnostic[];
 }
 
@@ -66,6 +68,7 @@ export function compileLingoModel(source: string): CompileLingoModelResult {
       model: compatibility.builtinSimplex ? internalModel : undefined,
       nativeModel,
       compatibility,
+      unresolvedExternalDataRequests: semanticResult.symbolTable.externalDataRequests,
       diagnostics: [],
     };
   } catch (error) {

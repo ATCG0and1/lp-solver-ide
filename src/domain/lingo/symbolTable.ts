@@ -1,4 +1,5 @@
 import type { NativeVariableDomainSpec } from '../model/nativeModel';
+import type { ExternalDataRequest } from '../model/externalData';
 import type {
   DataAssignment,
   PrimitiveSetDefinition,
@@ -46,6 +47,7 @@ export interface SymbolTable {
   scalarDecisionVariables: Map<string, DecisionVariableSymbol>;
   indexedDecisionTargets: Map<string, DecisionVariableSymbol>;
   variableDomains: Map<string, NativeVariableDomainSpec>;
+  externalDataRequests: ExternalDataRequest[];
 }
 
 export function buildSetSymbol(definition: SetDefinition): SetSymbol {

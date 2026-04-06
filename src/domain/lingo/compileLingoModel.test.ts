@@ -334,4 +334,68 @@ END
     expect(result.model.variableNames).toEqual(['X1', 'X2']);
     expect(result.model.constraintLabels).toEqual(['R1', 'R2']);
   });
+
+  it('accepts external excel/sqlite data specs and collects unresolved requests with target shapes', () => {
+    const result = compileCurrentLingoSource(`
+MODEL:
+SETS:
+  WH /A, B/: SUPPLY;
+  ST /1, 2/: DEMAND;
+  ROUTES(WH, ST): COST, X;
+ENDSETS
+
+DATA:
+  SUPPLY = @EXCEL("data/transport.xlsx", "Supply!B2:B3");
+  DEMAND = @EXCEL("data/transport.xlsx", "Demand!B2:B3");
+  COST = @SQLITE("data/transport.db", "SELECT cost FROM costs ORDER BY i, j");
+ENDDATA
+
+MIN = @SUM(ROUTES(I, J): COST(I, J) * X(I, J));
+@FOR(WH(I): @SUM(ST(J): X(I, J)) = SUPPLY(I));
+@FOR(ST(J): @SUM(WH(I): X(I, J)) = DEMAND(J));
+@FOR(ROUTES(I, J): X(I, J) >= 0);
+END
+`);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(`expected external-data compile to succeed: ${result.diagnostics[0]?.message}`);
+    }
+
+    expect(result.unresolvedExternalDataRequests).toEqual([
+      expect.objectContaining({
+        target: 'SUPPLY',
+        source: expect.objectContaining({
+          kind: 'excel',
+          path: 'data/transport.xlsx',
+          locator: 'Supply!B2:B3',
+        }),
+        shape: expect.objectContaining({ kind: 'vector', setName: 'WH', length: 2 }),
+      }),
+      expect.objectContaining({
+        target: 'DEMAND',
+        source: expect.objectContaining({
+          kind: 'excel',
+          path: 'data/transport.xlsx',
+          locator: 'Demand!B2:B3',
+        }),
+        shape: expect.objectContaining({ kind: 'vector', setName: 'ST', length: 2 }),
+      }),
+      expect.objectContaining({
+        target: 'COST',
+        source: expect.objectContaining({
+          kind: 'sqlite',
+          path: 'data/transport.db',
+          locator: 'SELECT cost FROM costs ORDER BY i, j',
+        }),
+        shape: expect.objectContaining({
+          kind: 'matrix',
+          rowSetName: 'WH',
+          rowCount: 2,
+          columnSetName: 'ST',
+          columnCount: 2,
+        }),
+      }),
+    ]);
+  });
 });

@@ -2,7 +2,7 @@ import type { Diagnostic } from '../model/types';
 import { compileLingoModel, type CompileLingoModelResult } from './compileLingoModel';
 
 export const LINGO_SOURCE_PATTERN =
-  /(^\s*MODEL\s*:)|(^\s*SETS\s*:)|(^\s*DATA\s*:)|(^\s*MAX\s*=)|(^\s*MIN\s*=)|(^\s*@SUM)|(^\s*@FOR)|(^\s*@BIN)|(^\s*@GIN)|(^\s*@FREE)|(^\s*@BND)/im;
+  /(^\s*MODEL\s*:)|(^\s*SETS\s*:)|(^\s*DATA\s*:)|(^\s*MAX\s*=)|(^\s*MIN\s*=)|(^\s*@SUM)|(^\s*@FOR)|(^\s*@BIN)|(^\s*@GIN)|(^\s*@FREE)|(^\s*@BND)|(^\s*@EXCEL)|(^\s*@SQLITE)/im;
 
 export function looksLikeCurrentLingoSource(source: string) {
   return LINGO_SOURCE_PATTERN.test(source);

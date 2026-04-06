@@ -1,4 +1,9 @@
 import type { NativeVariableDomainSpec } from '../model/nativeModel';
+import {
+  buildExternalDataPlaceholderValues,
+  type ExternalDataRequest,
+  type ExternalDataTargetShape,
+} from '../model/externalData';
 import type { Diagnostic } from '../model/types';
 import type {
   ConstraintStatement,
@@ -93,6 +98,7 @@ export function analyzeProgram(program: Program): AnalysisResult {
     scalarDecisionVariables: new Map(),
     indexedDecisionTargets: new Map(),
     variableDomains: new Map<string, NativeVariableDomainSpec>(),
+    externalDataRequests: [],
   };
 
   for (const assignment of program.dataAssignments) {
@@ -104,7 +110,17 @@ export function analyzeProgram(program: Program): AnalysisResult {
     }
 
     const setName = attributeToSet.get(assignment.target);
-    if (setName) {
+    const externalShape = assignment.externalSource
+      ? inferExternalDataTargetShape(assignment.target, setName, symbolTable)
+      : null;
+
+    if (assignment.externalSource && externalShape) {
+      symbolTable.externalDataRequests.push({
+        target: assignment.target,
+        source: assignment.externalSource,
+        shape: externalShape,
+      });
+    } else if (setName) {
       const setSymbol = sets.get(setName);
       if (setSymbol) {
         const expectedCount = expandSetTuples(setSymbol, sets).length;
@@ -128,7 +144,9 @@ export function analyzeProgram(program: Program): AnalysisResult {
 
     dataAssignments.set(assignment.target, {
       target: assignment.target,
-      values: assignment.values.map((value) => value.value),
+      values: assignment.externalSource && externalShape
+        ? buildExternalDataPlaceholderValues(externalShape)
+        : assignment.values.map((value) => value.value),
       declaration: assignment,
     });
   }
@@ -468,6 +486,45 @@ function resolveDirectiveTargets(
   }
 
   return cartesianProduct(resolution.memberOptions).map((tuple) => formatTupleVariableName(reference.target, tuple));
+}
+
+function inferExternalDataTargetShape(
+  target: string,
+  setName: string | undefined,
+  symbolTable: SymbolTable,
+): ExternalDataTargetShape {
+  if (!setName) {
+    symbolTable.scalarParameters.add(target);
+    return { kind: 'scalar' };
+  }
+
+  const setSymbol = symbolTable.sets.get(setName);
+  if (!setSymbol) {
+    throw new Error(`未声明集合 "${setName}"。`);
+  }
+
+  if (setSymbol.kind === 'primitive') {
+    return {
+      kind: 'vector',
+      setName: setSymbol.name,
+      length: setSymbol.members.length,
+    };
+  }
+
+  const [rowSetName = '', columnSetName = ''] = setSymbol.parentSets;
+  const rowSet = symbolTable.sets.get(rowSetName);
+  const columnSet = symbolTable.sets.get(columnSetName);
+  if (!rowSet || rowSet.kind !== 'primitive' || !columnSet || columnSet.kind !== 'primitive') {
+    throw new Error(`乘积集合 "${setSymbol.name}" 依赖未声明的一维集合。`);
+  }
+
+  return {
+    kind: 'matrix',
+    rowSetName,
+    rowCount: rowSet.members.length,
+    columnSetName,
+    columnCount: columnSet.members.length,
+  };
 }
 
 function buildIteratorScope(

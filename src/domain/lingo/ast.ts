@@ -1,3 +1,4 @@
+import type { ExternalDataSource } from '../model/externalData';
 import type { SourceSpan } from './tokenTypes';
 
 export interface Program {
@@ -35,6 +36,7 @@ export interface DataAssignment {
   target: string;
   targetSpan: SourceSpan;
   values: NumberLiteral[];
+  externalSource?: ExternalDataSource;
   span: SourceSpan;
 }
 

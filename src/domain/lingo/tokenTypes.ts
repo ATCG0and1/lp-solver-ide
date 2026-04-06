@@ -10,6 +10,7 @@ export type TokenType =
   | 'ATWORD'
   | 'IDENTIFIER'
   | 'NUMBER'
+  | 'STRING'
   | 'COLON'
   | 'SEMICOLON'
   | 'COMMA'

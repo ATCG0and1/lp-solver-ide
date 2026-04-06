@@ -1,3 +1,4 @@
+import type { ExternalDataSource } from '../model/externalData';
 import type { Diagnostic } from '../model/types';
 import type {
   ConstraintStatement,
@@ -191,11 +192,28 @@ class LingoParser {
 
     this.consume('EQUAL', '数据赋值缺少 "="。');
 
+    if (this.check('ATWORD')) {
+      const externalSource = this.parseExternalDataSource();
+      const semicolon = this.consume('SEMICOLON', '数据赋值缺少 ";"。');
+      if (!externalSource) {
+        return null;
+      }
+
+      return {
+        type: 'DataAssignment',
+        target: target.lexeme,
+        targetSpan: target.span,
+        values: [],
+        externalSource,
+        span: mergeSpans(target.span, (semicolon ?? target).span),
+      };
+    }
+
     const values: NumberLiteral[] = [];
     while (!this.check('SEMICOLON') && !this.isAtEnd()) {
       const value = this.parseSignedNumberLiteral();
       if (!value) {
-        this.addDiagnosticAtCurrent('数据区仅支持数字常量。');
+        this.addDiagnosticAtCurrent('数据区仅支持数字常量或 @EXCEL/@SQLITE 源。');
         return null;
       }
 
@@ -215,6 +233,31 @@ class LingoParser {
       targetSpan: target.span,
       values,
       span: mergeSpans(target.span, (semicolon ?? target).span),
+    };
+  }
+
+  private parseExternalDataSource(): ExternalDataSource | null {
+    const directiveToken = this.advance();
+    const directive = directiveToken.lexeme.toUpperCase();
+    if (directive !== '@EXCEL' && directive !== '@SQLITE') {
+      this.addDiagnosticAtSpan(directiveToken.span, `数据区不支持 "${directive}"。`);
+      return null;
+    }
+
+    this.consume('LPAREN', `${directive} 后缺少 "("。`);
+    const pathToken = this.consume('STRING', `${directive} 缺少文件路径字符串。`);
+    this.consume('COMMA', `${directive} 缺少逗号。`);
+    const locatorToken = this.consume('STRING', `${directive} 缺少定位字符串。`);
+    this.consume('RPAREN', `${directive} 缺少结束 ")"。`);
+
+    if (!pathToken || !locatorToken) {
+      return null;
+    }
+
+    return {
+      kind: directive === '@EXCEL' ? 'excel' : 'sqlite',
+      path: pathToken.lexeme,
+      locator: locatorToken.lexeme,
     };
   }
 
