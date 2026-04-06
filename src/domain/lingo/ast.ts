@@ -8,16 +8,27 @@ export interface Program {
   span: SourceSpan;
 }
 
-export interface SetDefinition {
-  type: 'SetDefinition';
+interface BaseSetDefinition {
   name: string;
-  members: string[];
   attributes: string[];
   nameSpan: SourceSpan;
-  memberSpans: Record<string, SourceSpan>;
   attributeSpans: Record<string, SourceSpan>;
   span: SourceSpan;
 }
+
+export interface PrimitiveSetDefinition extends BaseSetDefinition {
+  type: 'PrimitiveSetDefinition';
+  members: string[];
+  memberSpans: Record<string, SourceSpan>;
+}
+
+export interface ProductSetDefinition extends BaseSetDefinition {
+  type: 'ProductSetDefinition';
+  parentSets: string[];
+  parentSetSpans: Record<string, SourceSpan>;
+}
+
+export type SetDefinition = PrimitiveSetDefinition | ProductSetDefinition;
 
 export interface DataAssignment {
   type: 'DataAssignment';
@@ -52,9 +63,9 @@ export interface ConstraintStatement {
 export interface ForStatement {
   type: 'ForStatement';
   setName: string;
-  iterator: string;
+  iterators: string[];
   setSpan: SourceSpan;
-  iteratorSpan: SourceSpan;
+  iteratorSpans: SourceSpan[];
   body: ForBodyStatement;
   span: SourceSpan;
 }
@@ -114,9 +125,9 @@ export interface BinaryExpr {
 export interface SumExpr {
   type: 'SumExpr';
   setName: string;
-  iterator: string;
+  iterators: string[];
   setSpan: SourceSpan;
-  iteratorSpan: SourceSpan;
+  iteratorSpans: SourceSpan[];
   body: Expression;
   span: SourceSpan;
 }

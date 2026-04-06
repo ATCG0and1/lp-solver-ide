@@ -2,6 +2,27 @@ import { describe, expect, it } from 'vitest';
 import { compileCurrentLingoSource } from './currentLingoSource';
 
 describe('compileCurrentLingoSource with LINGO-LP subset', () => {
+  const TRANSPORTATION_SOURCE = `
+MODEL:
+SETS:
+  WH /A, B/: SUPPLY;
+  ST /1, 2/: DEMAND;
+  ROUTES(WH, ST): COST, X;
+ENDSETS
+
+DATA:
+  SUPPLY = 20 30;
+  DEMAND = 25 25;
+  COST = 2 3 4 1;
+ENDDATA
+
+MIN = @SUM(ROUTES(I, J): COST(I, J) * X(I, J));
+@FOR(WH(I): @SUM(ST(J): X(I, J)) = SUPPLY(I));
+@FOR(ST(J): @SUM(WH(I): X(I, J)) = DEMAND(J));
+@FOR(ROUTES(I, J): X(I, J) >= 0);
+END
+`;
+
   it('compiles a minimal LINGO-LP model into InternalLPModel', () => {
     const result = compileCurrentLingoSource(`
 MODEL:
@@ -224,6 +245,66 @@ END
     expect(result.model).toBeUndefined();
     expect(result.nativeModel.variables.map((v) => v.kind)).toEqual(['integer', 'continuous']);
     expect(result.nativeModel.variables.map((v) => v.lowerBound)).toEqual(['0', null]);
+  });
+
+  it('compiles a 2d transportation model with stable tuple variable names', () => {
+    const result = compileCurrentLingoSource(TRANSPORTATION_SOURCE);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(`expected 2d transportation compile to succeed: ${result.diagnostics[0]?.message}`);
+    }
+    if (!result.model) {
+      throw new Error('expected legacy simplex model for continuous 2d transportation LP');
+    }
+
+    expect(result.compatibility.builtinSimplex).toBe(true);
+    expect(result.model.variableNames).toEqual(['X(A,1)', 'X(A,2)', 'X(B,1)', 'X(B,2)']);
+    expect(result.nativeModel.variables.map((variable) => variable.name)).toEqual([
+      'X(A,1)',
+      'X(A,2)',
+      'X(B,1)',
+      'X(B,2)',
+    ]);
+  });
+
+  it('expands product-set variable directives and marks mixed-domain transportation models as native-only', () => {
+    const result = compileCurrentLingoSource(`
+MODEL:
+SETS:
+  WH /A, B/: SUPPLY;
+  ST /1, 2/: DEMAND;
+  ROUTES(WH, ST): COST, X;
+ENDSETS
+
+DATA:
+  SUPPLY = 20 30;
+  DEMAND = 25 25;
+  COST = 2 3 4 1;
+ENDDATA
+
+MIN = @SUM(ROUTES(I, J): COST(I, J) * X(I, J));
+@FOR(WH(I): @SUM(ST(J): X(I, J)) = SUPPLY(I));
+@FOR(ST(J): @SUM(WH(I): X(I, J)) = DEMAND(J));
+@FOR(ROUTES(I, J): @BIN(X(I, J)));
+END
+`);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(`expected 2d binary transportation compile to succeed: ${result.diagnostics[0]?.message}`);
+    }
+
+    expect(result.compatibility.builtinSimplex).toBe(false);
+    expect(result.model).toBeUndefined();
+    expect(result.nativeModel.variables).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'X(A,1)', kind: 'binary', lowerBound: '0', upperBound: '1' }),
+        expect.objectContaining({ name: 'X(A,2)', kind: 'binary', lowerBound: '0', upperBound: '1' }),
+        expect.objectContaining({ name: 'X(B,1)', kind: 'binary', lowerBound: '0', upperBound: '1' }),
+        expect.objectContaining({ name: 'X(B,2)', kind: 'binary', lowerBound: '0', upperBound: '1' }),
+      ]),
+    );
   });
 
   it('accepts modern line comments in LINGO-LP models', () => {

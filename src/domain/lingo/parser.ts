@@ -6,13 +6,16 @@ import type {
   ForBodyStatement,
   ForStatement,
   ObjectiveStatement,
+  PrimitiveSetDefinition,
+  ProductSetDefinition,
   Program,
   SetDefinition,
+  SumExpr,
   VariableDirectiveKind,
   VariableDirectiveStatement,
   VariableDirectiveTarget,
 } from './ast';
-import type { BinaryExpr, IdentifierExpr, NumberLiteral, ReferenceExpr, SumExpr, UnaryExpr } from './ast';
+import type { BinaryExpr, IdentifierExpr, NumberLiteral, ReferenceExpr, UnaryExpr } from './ast';
 import type { SourceSpan, Token, TokenType } from './tokenTypes';
 
 export interface ParserResult {
@@ -113,24 +116,46 @@ class LingoParser {
       return null;
     }
 
+    if (this.match('LPAREN')) {
+      const parentSetTokens = this.parseIdentifierTokenList('RPAREN', '乘积集合至少需要一个父集合。');
+      const closing = this.consume('RPAREN', '乘积集合缺少结束 ")"。');
+      const colon = this.consume('COLON', '乘积集合缺少 ":"。');
+      const attributeTokens = this.parseIdentifierTokenList('SEMICOLON', '集合属性列表不能为空。');
+      const semicolon = this.consume('SEMICOLON', '集合定义缺少 ";"。');
+
+      if (parentSetTokens.length === 0 || attributeTokens.length === 0) {
+        return null;
+      }
+
+      return {
+        type: 'ProductSetDefinition',
+        name: nameToken.lexeme,
+        parentSets: parentSetTokens.map((token) => token.lexeme),
+        attributes: attributeTokens.map((token) => token.lexeme),
+        nameSpan: nameToken.span,
+        parentSetSpans: Object.fromEntries(parentSetTokens.map((token) => [token.lexeme, token.span])),
+        attributeSpans: Object.fromEntries(
+          attributeTokens.map((token) => [token.lexeme, token.span]),
+        ),
+        span: mergeSpans(nameToken.span, (semicolon ?? closing ?? colon ?? nameToken).span),
+      } satisfies ProductSetDefinition;
+    }
+
     this.consume('SLASH', '集合定义缺少 "/"。');
-    const memberTokens = this.parseIdentifierTokens('SLASH', '集合成员列表不能为空。');
-    const members = memberTokens.map((token) => token.lexeme);
+    const memberTokens = this.parseSetMemberTokens('SLASH', '集合成员列表不能为空。');
     this.consume('SLASH', '集合成员列表缺少结束 "/"。');
 
     const attributeTokens: Token[] = [];
     if (this.match('COLON')) {
-      attributeTokens.push(
-        ...this.parseIdentifierTokens('SEMICOLON', '集合属性列表不能为空。'),
-      );
+      attributeTokens.push(...this.parseIdentifierTokenList('SEMICOLON', '集合属性列表不能为空。'));
     }
 
     const semicolon = this.consume('SEMICOLON', '集合定义缺少 ";"。');
 
     return {
-      type: 'SetDefinition',
+      type: 'PrimitiveSetDefinition',
       name: nameToken.lexeme,
-      members,
+      members: memberTokens.map((token) => token.lexeme),
       attributes: attributeTokens.map((token) => token.lexeme),
       nameSpan: nameToken.span,
       memberSpans: Object.fromEntries(memberTokens.map((token) => [token.lexeme, token.span])),
@@ -138,7 +163,7 @@ class LingoParser {
         attributeTokens.map((token) => [token.lexeme, token.span]),
       ),
       span: mergeSpans(nameToken.span, (semicolon ?? nameToken).span),
-    };
+    } satisfies PrimitiveSetDefinition;
   }
 
   private parseDataSection() {
@@ -232,26 +257,23 @@ class LingoParser {
   private parseForStatement(): ForStatement | null {
     const atWord = this.advance();
     this.consume('LPAREN', '@FOR 后缺少 "("。');
-    const setName = this.consume('IDENTIFIER', '@FOR 缺少集合名称。');
-    this.consume('LPAREN', '集合迭代器缺少 "("。');
-    const iterator = this.consume('IDENTIFIER', '集合迭代器缺少名称。');
-    this.consume('RPAREN', '集合迭代器缺少 ")"。');
+    const header = this.parseIteratorHeader('@FOR');
     this.consume('COLON', '@FOR 条件缺少 ":"。');
 
     const body = this.parseForBodyStatement();
     this.consume('RPAREN', '@FOR 缺少结束 ")"。');
     const semicolon = this.consume('SEMICOLON', '@FOR 语句缺少 ";"。');
 
-    if (!setName || !iterator || !body) {
+    if (!header || !body) {
       return null;
     }
 
     return {
       type: 'ForStatement',
-      setName: setName.lexeme,
-      iterator: iterator.lexeme,
-      setSpan: setName.span,
-      iteratorSpan: iterator.span,
+      setName: header.setName,
+      iterators: header.iterators,
+      setSpan: header.setSpan,
+      iteratorSpans: header.iteratorSpans,
       body,
       span: mergeSpans(atWord.span, (semicolon ?? atWord).span),
     };
@@ -317,17 +339,7 @@ class LingoParser {
       } satisfies IdentifierExpr;
     }
 
-    const args: Expression[] = [];
-    if (!this.check('RPAREN')) {
-      do {
-        const argument = this.parseExpression();
-        if (!argument) {
-          break;
-        }
-        args.push(argument);
-      } while (this.match('COMMA'));
-    }
-
+    const args = this.parseExpressionList('RPAREN');
     const closing = this.consume('RPAREN', '变量索引缺少 ")"。') ?? token;
     return {
       type: 'ReferenceExpr',
@@ -377,7 +389,7 @@ class LingoParser {
       left,
       relation: relationToken.type === 'LE' ? '<=' : relationToken.type === 'GE' ? '>=' : '=',
       right,
-      span: mergeSpans(statementStart.span, (semicolon ?? right).span),
+      span: mergeSpans(statementStart.span, (semicolon ?? right.span).span ?? statementStart.span),
     };
   }
 
@@ -398,14 +410,13 @@ class LingoParser {
         return expression;
       }
 
-      const binaryExpr: BinaryExpr = {
+      expression = {
         type: 'BinaryExpr',
         operator: operatorToken.type === 'PLUS' ? '+' : '-',
         left: expression,
         right,
         span: mergeSpans(expression.span, right.span),
-      };
-      expression = binaryExpr;
+      } satisfies BinaryExpr;
     }
 
     return expression;
@@ -474,17 +485,7 @@ class LingoParser {
         } satisfies IdentifierExpr;
       }
 
-      const args: Expression[] = [];
-      if (!this.check('RPAREN')) {
-        do {
-          const argument = this.parseExpression();
-          if (!argument) {
-            break;
-          }
-          args.push(argument);
-        } while (this.match('COMMA'));
-      }
-
+      const args = this.parseExpressionList('RPAREN');
       const closing = this.consume('RPAREN', '索引引用缺少 ")"。') ?? token;
       return {
         type: 'ReferenceExpr',
@@ -529,27 +530,64 @@ class LingoParser {
   private parseSumExpression(): SumExpr | null {
     const sumToken = this.advance();
     this.consume('LPAREN', '@SUM 后缺少 "("。');
-    const setName = this.consume('IDENTIFIER', '@SUM 缺少集合名称。');
-    this.consume('LPAREN', '@SUM 迭代器缺少 "("。');
-    const iterator = this.consume('IDENTIFIER', '@SUM 迭代器缺少名称。');
-    this.consume('RPAREN', '@SUM 迭代器缺少 ")"。');
+    const header = this.parseIteratorHeader('@SUM');
     this.consume('COLON', '@SUM 缺少 ":"。');
     const body = this.parseExpression();
     const closing = this.consume('RPAREN', '@SUM 缺少结束 ")"。');
 
-    if (!setName || !iterator || !body) {
+    if (!header || !body) {
       return null;
     }
 
     return {
       type: 'SumExpr',
-      setName: setName.lexeme,
-      iterator: iterator.lexeme,
-      setSpan: setName.span,
-      iteratorSpan: iterator.span,
+      setName: header.setName,
+      iterators: header.iterators,
+      setSpan: header.setSpan,
+      iteratorSpans: header.iteratorSpans,
       body,
-      span: mergeSpans(sumToken.span, (closing ?? setName).span),
+      span: mergeSpans(sumToken.span, (closing ?? header.setToken).span),
     };
+  }
+
+  private parseIteratorHeader(context: '@FOR' | '@SUM') {
+    const setToken = this.consume('IDENTIFIER', `${context} 缺少集合名称。`);
+    if (!setToken) {
+      return null;
+    }
+
+    this.consume('LPAREN', `${context} 迭代器缺少 "("。`);
+    const iteratorTokens = this.parseIdentifierTokenList('RPAREN', `${context} 迭代器缺少名称。`);
+    this.consume('RPAREN', `${context} 迭代器缺少 ")"。`);
+
+    if (iteratorTokens.length === 0) {
+      return null;
+    }
+
+    return {
+      setName: setToken.lexeme,
+      setSpan: setToken.span,
+      setToken,
+      iterators: iteratorTokens.map((token) => token.lexeme),
+      iteratorSpans: iteratorTokens.map((token) => token.span),
+    };
+  }
+
+  private parseExpressionList(until: TokenType) {
+    const args: Expression[] = [];
+    if (this.check(until)) {
+      return args;
+    }
+
+    do {
+      const argument = this.parseExpression();
+      if (!argument) {
+        break;
+      }
+      args.push(argument);
+    } while (this.match('COMMA'));
+
+    return args;
   }
 
   private parseSignedNumberLiteral() {
@@ -576,7 +614,7 @@ class LingoParser {
     } satisfies NumberLiteral;
   }
 
-  private parseIdentifierTokens(until: TokenType, emptyMessage: string) {
+  private parseIdentifierTokenList(until: TokenType, emptyMessage: string) {
     const identifiers: Token[] = [];
 
     while (!this.check(until) && !this.isAtEnd()) {
@@ -596,6 +634,28 @@ class LingoParser {
     }
 
     return identifiers;
+  }
+
+  private parseSetMemberTokens(until: TokenType, emptyMessage: string) {
+    const members: Token[] = [];
+
+    while (!this.check(until) && !this.isAtEnd()) {
+      const token = this.consumeOneOf(['IDENTIFIER', 'NUMBER'], emptyMessage);
+      if (!token) {
+        break;
+      }
+
+      members.push(token);
+      if (!this.match('COMMA')) {
+        break;
+      }
+    }
+
+    if (members.length === 0) {
+      this.addDiagnosticAtCurrent(emptyMessage);
+    }
+
+    return members;
   }
 
   private advanceIfRelation() {
@@ -624,6 +684,17 @@ class LingoParser {
   private consume(type: TokenType, message: string) {
     if (this.check(type)) {
       return this.advance();
+    }
+
+    this.addDiagnosticAtCurrent(message);
+    return null;
+  }
+
+  private consumeOneOf(types: TokenType[], message: string) {
+    for (const type of types) {
+      if (this.check(type)) {
+        return this.advance();
+      }
     }
 
     this.addDiagnosticAtCurrent(message);
@@ -664,11 +735,11 @@ class LingoParser {
   }
 
   private previous() {
-    return this.tokens[this.current - 1];
+    return this.tokens[this.current - 1]!;
   }
 
   private peek() {
-    return this.tokens[this.current];
+    return this.tokens[this.current]!;
   }
 
   private isAtEnd() {

@@ -1,5 +1,11 @@
 import Fraction from 'fraction.js';
 import type { ConstraintRelation, InternalLPModel } from '../model/types';
+import {
+  expandSetTuples,
+  formatTupleVariableName,
+  getDimensionSetNames,
+  getTupleLinearIndex,
+} from './symbolTable';
 import type {
   ConstraintStatement,
   Expression,
@@ -107,11 +113,7 @@ function expandConstraints(program: Program, symbolTable: SymbolTable): Expanded
       continue;
     }
 
-    if (statement.type !== 'ForStatement') {
-      continue;
-    }
-
-    if (statement.body.type !== 'ConstraintStatement') {
+    if (statement.type !== 'ForStatement' || statement.body.type !== 'ConstraintStatement') {
       continue;
     }
 
@@ -120,13 +122,19 @@ function expandConstraints(program: Program, symbolTable: SymbolTable): Expanded
       throw new Error(`未声明集合 "${statement.setName}"。`);
     }
 
-    for (const member of setSymbol.members) {
-      const labelSuffix = `${statement.setName}[${member}]`;
+    const tuples = expandSetTuples(setSymbol, symbolTable.sets);
+    for (const tuple of tuples) {
+      const bindings = new Map<string, string>();
+      statement.iterators.forEach((iterator, index) => {
+        bindings.set(iterator, tuple[index] ?? '');
+      });
+
+      const labelSuffix = tuple.join(',');
       constraints.push({
-        label: statement.body.label ? `${statement.body.label}_${member}` : labelSuffix,
+        label: statement.body.label ? `${statement.body.label}_${tuple.join('_')}` : `${statement.setName}[${labelSuffix}]`,
         relation: statement.body.relation,
-        left: substituteIterator(statement.body.left, statement.iterator, member),
-        right: substituteIterator(statement.body.right, statement.iterator, member),
+        left: substituteBindings(statement.body.left, bindings),
+        right: substituteBindings(statement.body.right, bindings),
       });
     }
   }
@@ -134,39 +142,39 @@ function expandConstraints(program: Program, symbolTable: SymbolTable): Expanded
   return constraints;
 }
 
-function substituteIterator(expression: Expression, iterator: string, member: string): Expression {
+function substituteBindings(expression: Expression, bindings: IteratorBindings): Expression {
   switch (expression.type) {
     case 'IdentifierExpr':
-      return expression.name === iterator
+      return bindings.has(expression.name)
         ? {
             ...expression,
-            name: member,
+            name: bindings.get(expression.name) ?? expression.name,
           }
         : expression;
     case 'ReferenceExpr':
       return {
         ...expression,
-        args: expression.args.map((arg) => substituteIterator(arg, iterator, member)),
+        args: expression.args.map((arg) => substituteBindings(arg, bindings)),
       };
     case 'UnaryExpr':
       return {
         ...expression,
-        argument: substituteIterator(expression.argument, iterator, member),
+        argument: substituteBindings(expression.argument, bindings),
       };
     case 'BinaryExpr':
       return {
         ...expression,
-        left: substituteIterator(expression.left, iterator, member),
-        right: substituteIterator(expression.right, iterator, member),
+        left: substituteBindings(expression.left, bindings),
+        right: substituteBindings(expression.right, bindings),
       };
-    case 'SumExpr':
-      if (expression.iterator === iterator) {
-        return expression;
-      }
+    case 'SumExpr': {
+      const nextBindings = new Map(bindings);
+      expression.iterators.forEach((iterator) => nextBindings.delete(iterator));
       return {
         ...expression,
-        body: substituteIterator(expression.body, iterator, member),
+        body: substituteBindings(expression.body, nextBindings),
       };
+    }
     default:
       return expression;
   }
@@ -214,11 +222,14 @@ function evaluateExpression(
         throw new Error(`未声明集合 "${expression.setName}"。`);
       }
 
-      return setSymbol.members.reduce<LinearForm>((acc, member) => {
+      const tuples = expandSetTuples(setSymbol, symbolTable.sets);
+      return tuples.reduce<LinearForm>((accumulator, tuple) => {
         const nextBindings = new Map(bindings);
-        nextBindings.set(expression.iterator, member);
+        expression.iterators.forEach((iterator, index) => {
+          nextBindings.set(iterator, tuple[index] ?? '');
+        });
         const term = evaluateExpression(expression.body, symbolTable, nextBindings, variableOrder);
-        return addForms(acc, term);
+        return addForms(accumulator, term);
       }, emptyForm());
     }
     default:
@@ -259,27 +270,27 @@ function evaluateReference(
     return evaluateIdentifier(expression.target, symbolTable, variableOrder);
   }
 
-  const member = resolveReferenceMember(expression, symbolTable, bindings);
+  const setName = symbolTable.attributeToSet.get(expression.target);
+  if (!setName) {
+    throw new Error(`未声明属性 "${expression.target}"。`);
+  }
+
+  const setSymbol = symbolTable.sets.get(setName);
+  if (!setSymbol) {
+    throw new Error(`未声明集合 "${setName}"。`);
+  }
+
+  const tuple = resolveReferenceTuple(expression, symbolTable, bindings, setSymbol);
   const dataSymbol = symbolTable.dataAssignments.get(expression.target);
   if (dataSymbol) {
-    const setName = symbolTable.attributeToSet.get(expression.target);
-    const setSymbol = setName ? symbolTable.sets.get(setName) : null;
-    if (!setSymbol) {
-      throw new Error(`未声明集合 "${setName}".`);
-    }
-
-    const memberIndex = setSymbol.members.indexOf(member);
-    if (memberIndex < 0) {
-      throw new Error(`集合 "${setName}" 中不存在成员 "${member}"。`);
-    }
-
+    const tupleIndex = getTupleLinearIndex(tuple, setSymbol, symbolTable.sets);
     return {
-      constant: new Fraction(dataSymbol.values[memberIndex] ?? '0'),
+      constant: new Fraction(dataSymbol.values[tupleIndex] ?? '0'),
       coefficients: new Map(),
     };
   }
 
-  const variableName = `${expression.target}(${member})`;
+  const variableName = formatTupleVariableName(expression.target, tuple);
   if (!variableOrder.includes(variableName)) {
     variableOrder.push(variableName);
   }
@@ -290,32 +301,39 @@ function evaluateReference(
   };
 }
 
-function resolveReferenceMember(
+function resolveReferenceTuple(
   expression: ReferenceExpr,
   symbolTable: SymbolTable,
   bindings: IteratorBindings,
+  setSymbol: NonNullable<ReturnType<SymbolTable['sets']['get']>>,
 ) {
-  const [indexArg] = expression.args;
-  if (!indexArg || indexArg.type !== 'IdentifierExpr') {
-    throw new Error('索引必须是集合成员或迭代器。');
+  const dimensionSetNames = getDimensionSetNames(setSymbol);
+  if (expression.args.length !== dimensionSetNames.length) {
+    throw new Error(`属性 "${expression.target}" 需要 ${dimensionSetNames.length} 个索引。`);
   }
 
-  const bound = bindings.get(indexArg.name);
-  if (bound) {
-    return bound;
-  }
+  return expression.args.map((argument, index) => {
+    if (argument?.type !== 'IdentifierExpr') {
+      throw new Error('索引必须是集合成员或迭代器。');
+    }
 
-  const setName = symbolTable.attributeToSet.get(expression.target);
-  if (!setName) {
-    throw new Error(`未声明属性 "${expression.target}"。`);
-  }
+    const boundMember = bindings.get(argument.name);
+    if (boundMember) {
+      return boundMember;
+    }
 
-  const setSymbol = symbolTable.sets.get(setName);
-  if (!setSymbol || !setSymbol.members.includes(indexArg.name)) {
-    throw new Error(`集合 "${setName}" 中不存在成员 "${indexArg.name}"。`);
-  }
+    const dimensionSetName = dimensionSetNames[index] ?? setSymbol.name;
+    const dimensionSet = symbolTable.sets.get(dimensionSetName);
+    if (!dimensionSet || dimensionSet.kind !== 'primitive') {
+      throw new Error(`乘积集合 "${setSymbol.name}" 依赖未声明的一维集合 "${dimensionSetName}"。`);
+    }
 
-  return indexArg.name;
+    if (!dimensionSet.members.includes(argument.name)) {
+      throw new Error(`集合 "${dimensionSetName}" 中不存在成员 "${argument.name}"。`);
+    }
+
+    return argument.name;
+  });
 }
 
 function isNonNegativeConstraint(

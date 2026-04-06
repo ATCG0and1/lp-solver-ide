@@ -114,6 +114,37 @@ END
     );
   });
 
+  it('solves continuous 2d transportation models on the builtin simplex path', async () => {
+    const invoke = vi.fn();
+    setInvokeMock(invoke);
+
+    const result = await runCurrentModel(`
+MODEL:
+SETS:
+  WH /A, B/: SUPPLY;
+  ST /1, 2/: DEMAND;
+  ROUTES(WH, ST): COST, X;
+ENDSETS
+
+DATA:
+  SUPPLY = 20 30;
+  DEMAND = 25 25;
+  COST = 2 3 4 1;
+ENDDATA
+
+MIN = @SUM(ROUTES(I, J): COST(I, J) * X(I, J));
+@FOR(WH(I): @SUM(ST(J): X(I, J)) = SUPPLY(I));
+@FOR(ST(J): @SUM(WH(I): X(I, J)) = DEMAND(J));
+@FOR(ROUTES(I, J): X(I, J) >= 0);
+END
+    `);
+
+    expect(result.status).toBe('OPTIMAL');
+    expect(result.solveInfo?.methodName).toContain('单纯形法');
+    expect(result.variableNames).toEqual(['X(A,1)', 'X(A,2)', 'X(B,1)', 'X(B,2)']);
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
   it('returns a clear message when a native-only model is run without tauri', async () => {
     setTauriAvailabilityOverride(false);
 

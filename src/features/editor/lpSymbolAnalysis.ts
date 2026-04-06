@@ -2,14 +2,17 @@ import type { Diagnostic } from '../../domain/model/types';
 import { lex } from '../../domain/lingo/lexer';
 import { parseTokens } from '../../domain/lingo/parser';
 import { analyzeProgram } from '../../domain/lingo/semantic';
+import {
+  expandSetTuples,
+  formatTupleVariableName,
+  getDimensionSetNames,
+} from '../../domain/lingo/symbolTable';
 import type {
   ConstraintStatement,
   Expression,
   ForBodyStatement,
-  ForStatement,
   Program,
   ReferenceExpr,
-  SumExpr,
   VariableDirectiveStatement,
 } from '../../domain/lingo/ast';
 import type { SourceSpan } from '../../domain/lingo/tokenTypes';
@@ -41,6 +44,9 @@ export interface LpSourceAnalysis {
 
 let cachedSource: string | null = null;
 let cachedAnalysis: LpSourceAnalysis | null = null;
+
+type IteratorSetScope = Map<string, string>;
+type IteratorMemberScope = Map<string, string>;
 
 export function analyzeLpSource(source: string): LpSourceAnalysis {
   if (cachedSource === source && cachedAnalysis) {
@@ -250,8 +256,7 @@ function buildSymbolTable(
     }
 
     if (fallback) {
-      const created = ensureSymbol(name, fallback.kind, span);
-      return created;
+      return ensureSymbol(name, fallback.kind, span);
     }
 
     return null;
@@ -293,8 +298,11 @@ function buildSymbolTable(
 
     if (statement.type === 'ForStatement') {
       addReference(statement.setName, statement.setSpan);
-      const scope = new Map<string, string>();
-      scope.set(statement.iterator, statement.setName);
+      const scope = buildIteratorSetScope(statement.setName, statement.iterators, semanticSymbols);
+      if (!scope) {
+        continue;
+      }
+
       visitForBodyStatement(statement.body, scope, addReference, ensureSymbol, semanticSymbols);
       continue;
     }
@@ -323,7 +331,7 @@ function buildEditorStats(
 
   const visitExpressionForVariables = (
     expression: Expression,
-    scope: Map<string, string>,
+    scope: IteratorMemberScope,
   ) => {
     switch (expression.type) {
       case 'NumberLiteral':
@@ -332,7 +340,11 @@ function buildEditorStats(
         if (scope.has(expression.name)) {
           return;
         }
-        if (semanticSymbols.dataAssignments.has(expression.name) || semanticSymbols.sets.has(expression.name)) {
+        if (
+          semanticSymbols.dataAssignments.has(expression.name) ||
+          semanticSymbols.sets.has(expression.name) ||
+          semanticSymbols.attributeToSet.has(expression.name)
+        ) {
           return;
         }
         variableNames.add(expression.name);
@@ -354,12 +366,12 @@ function buildEditorStats(
           return;
         }
 
-        const member = resolveReferenceMember(expression, scope);
-        if (!member) {
+        const tuple = resolveReferenceTuple(expression, scope, semanticSymbols);
+        if (!tuple) {
           return;
         }
 
-        variableNames.add(`${expression.target}(${member})`);
+        variableNames.add(formatTupleVariableName(expression.target, tuple));
         return;
       }
       case 'UnaryExpr':
@@ -375,9 +387,12 @@ function buildEditorStats(
           return;
         }
 
-        setSymbol.members.forEach((member) => {
+        const tuples = expandSetTuples(setSymbol, semanticSymbols.sets);
+        tuples.forEach((tuple) => {
           const nextScope = new Map(scope);
-          nextScope.set(expression.iterator, member);
+          expression.iterators.forEach((iterator, index) => {
+            nextScope.set(iterator, tuple[index] ?? '');
+          });
           visitExpressionForVariables(expression.body, nextScope);
         });
         return;
@@ -387,11 +402,11 @@ function buildEditorStats(
     }
   };
 
-  const countExpandedConstraint = (statement: ConstraintStatement, scope: Map<string, string>) => {
+  const countExpandedConstraint = (statement: ConstraintStatement, scope: IteratorMemberScope) => {
     visitExpressionForVariables(statement.left, scope);
     visitExpressionForVariables(statement.right, scope);
 
-    if (!isDirectNonNegativeConstraint(statement, scope, symbols)) {
+    if (!isDirectNonNegativeConstraint(statement, scope, symbols, semanticSymbols)) {
       constraintCount += 1;
     }
   };
@@ -413,9 +428,12 @@ function buildEditorStats(
         return;
       }
 
-      setSymbol.members.forEach((member) => {
+      const tuples = expandSetTuples(setSymbol, semanticSymbols.sets);
+      tuples.forEach((tuple) => {
         const scope = new Map<string, string>();
-        scope.set(statement.iterator, member);
+        statement.iterators.forEach((iterator, index) => {
+          scope.set(iterator, tuple[index] ?? '');
+        });
         visitForBodyVariables(statement.body, scope, countExpandedConstraint, visitExpressionForVariables);
       });
       return;
@@ -432,22 +450,66 @@ function buildEditorStats(
   };
 }
 
-function resolveReferenceMember(
-  expression: ReferenceExpr,
-  scope: Map<string, string>,
+function buildIteratorSetScope(
+  setName: string,
+  iterators: string[],
+  semanticSymbols: ReturnType<typeof analyzeProgram>['symbolTable'],
+  baseScope: IteratorSetScope = new Map(),
 ) {
-  const [indexArg] = expression.args;
-  if (!indexArg || indexArg.type !== 'IdentifierExpr') {
+  const setSymbol = semanticSymbols.sets.get(setName);
+  if (!setSymbol) {
     return null;
   }
 
-  return scope.get(indexArg.name) ?? indexArg.name;
+  const dimensionSetNames = getDimensionSetNames(setSymbol);
+  if (dimensionSetNames.length !== iterators.length) {
+    return null;
+  }
+
+  const nextScope = new Map(baseScope);
+  iterators.forEach((iterator, index) => {
+    nextScope.set(iterator, dimensionSetNames[index] ?? setName);
+  });
+  return nextScope;
+}
+
+function resolveReferenceTuple(
+  expression: ReferenceExpr,
+  scope: IteratorMemberScope,
+  semanticSymbols: ReturnType<typeof analyzeProgram>['symbolTable'],
+) {
+  const setName = semanticSymbols.attributeToSet.get(expression.target);
+  if (!setName) {
+    return null;
+  }
+
+  const setSymbol = semanticSymbols.sets.get(setName);
+  if (!setSymbol) {
+    return null;
+  }
+
+  const dimensionSetNames = getDimensionSetNames(setSymbol);
+  if (expression.args.length !== dimensionSetNames.length) {
+    return null;
+  }
+
+  const tuple: string[] = [];
+  for (const argument of expression.args) {
+    if (argument.type !== 'IdentifierExpr') {
+      return null;
+    }
+
+    tuple.push(scope.get(argument.name) ?? argument.name);
+  }
+
+  return tuple;
 }
 
 function isDirectNonNegativeConstraint(
   statement: ConstraintStatement,
-  scope: Map<string, string>,
+  scope: IteratorMemberScope,
   symbols: Map<string, SymbolRecord>,
+  semanticSymbols: ReturnType<typeof analyzeProgram>['symbolTable'],
 ) {
   if (statement.relation !== '>=') {
     return false;
@@ -457,14 +519,15 @@ function isDirectNonNegativeConstraint(
     return false;
   }
 
-  const variableName = getDirectVariableName(statement.left, scope, symbols);
+  const variableName = getDirectVariableName(statement.left, scope, symbols, semanticSymbols);
   return variableName !== null;
 }
 
 function getDirectVariableName(
   expression: Expression,
-  scope: Map<string, string>,
+  scope: IteratorMemberScope,
   symbols: Map<string, SymbolRecord>,
+  semanticSymbols: ReturnType<typeof analyzeProgram>['symbolTable'],
 ): string | null {
   if (expression.type === 'IdentifierExpr') {
     if (scope.has(expression.name)) {
@@ -481,8 +544,8 @@ function getDirectVariableName(
       return null;
     }
 
-    const member = resolveReferenceMember(expression, scope);
-    return member ? `${expression.target}(${member})` : null;
+    const tuple = resolveReferenceTuple(expression, scope, semanticSymbols);
+    return tuple ? formatTupleVariableName(expression.target, tuple) : null;
   }
 
   return null;
@@ -490,7 +553,7 @@ function getDirectVariableName(
 
 function visitConstraint(
   statement: ConstraintStatement,
-  scope: Map<string, string>,
+  scope: IteratorSetScope,
   addReference: (name: string, span: SourceSpan, fallback?: { kind: SymbolKind }) => SymbolRecord | null,
   ensureSymbol: (
     name: string,
@@ -506,7 +569,7 @@ function visitConstraint(
 
 function visitVariableDirectiveStatement(
   statement: VariableDirectiveStatement,
-  scope: Map<string, string>,
+  scope: IteratorSetScope,
   addReference: (name: string, span: SourceSpan, fallback?: { kind: SymbolKind }) => SymbolRecord | null,
   ensureSymbol: (
     name: string,
@@ -527,7 +590,7 @@ function visitVariableDirectiveStatement(
 
 function visitForBodyStatement(
   statement: ForBodyStatement,
-  scope: Map<string, string>,
+  scope: IteratorSetScope,
   addReference: (name: string, span: SourceSpan, fallback?: { kind: SymbolKind }) => SymbolRecord | null,
   ensureSymbol: (
     name: string,
@@ -547,9 +610,9 @@ function visitForBodyStatement(
 
 function visitForBodyVariables(
   statement: ForBodyStatement,
-  scope: Map<string, string>,
-  countExpandedConstraint: (statement: ConstraintStatement, scope: Map<string, string>) => void,
-  visitExpressionForVariables: (expression: Expression, scope: Map<string, string>) => void,
+  scope: IteratorMemberScope,
+  countExpandedConstraint: (statement: ConstraintStatement, scope: IteratorMemberScope) => void,
+  visitExpressionForVariables: (expression: Expression, scope: IteratorMemberScope) => void,
 ) {
   if (statement.type === 'ConstraintStatement') {
     countExpandedConstraint(statement, scope);
@@ -561,7 +624,7 @@ function visitForBodyVariables(
 
 function visitExpression(
   expression: Expression,
-  scope: Map<string, string>,
+  scope: IteratorSetScope,
   addReference: (name: string, span: SourceSpan, fallback?: { kind: SymbolKind }) => SymbolRecord | null,
   ensureSymbol: (
     name: string,
@@ -624,8 +687,8 @@ function visitReference(
 }
 
 function visitSum(
-  expression: SumExpr,
-  scope: Map<string, string>,
+  expression: Extract<Expression, { type: 'SumExpr' }>,
+  scope: IteratorSetScope,
   addReference: (name: string, span: SourceSpan, fallback?: { kind: SymbolKind }) => SymbolRecord | null,
   ensureSymbol: (
     name: string,
@@ -636,7 +699,10 @@ function visitSum(
   semanticSymbols: ReturnType<typeof analyzeProgram>['symbolTable'],
 ) {
   addReference(expression.setName, expression.setSpan);
-  const nextScope = new Map(scope);
-  nextScope.set(expression.iterator, expression.setName);
+  const nextScope = buildIteratorSetScope(expression.setName, expression.iterators, semanticSymbols, scope);
+  if (!nextScope) {
+    return;
+  }
+
   visitExpression(expression.body, nextScope, addReference, ensureSymbol, semanticSymbols);
 }

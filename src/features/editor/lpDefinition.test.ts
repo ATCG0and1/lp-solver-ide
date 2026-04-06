@@ -14,6 +14,23 @@ MAX = @SUM(PRODUCTS(I): PROFIT(I) * X(I));
 @FOR(PRODUCTS(I): X(I) >= 0);
 END`;
 
+const TRANSPORTATION_SOURCE = `MODEL:
+SETS:
+  WH /A, B/: SUPPLY;
+  ST /1, 2/: DEMAND;
+  ROUTES(WH, ST): COST, X;
+ENDSETS
+DATA:
+  SUPPLY = 20 30;
+  DEMAND = 25 25;
+  COST = 2 3 4 1;
+ENDDATA
+MIN = @SUM(ROUTES(I, J): COST(I, J) * X(I, J));
+@FOR(WH(I): @SUM(ST(J): X(I, J)) = SUPPLY(I));
+@FOR(ST(J): @SUM(WH(I): X(I, J)) = DEMAND(J));
+@FOR(ROUTES(I, J): X(I, J) >= 0);
+END`;
+
 describe('lpDefinition', () => {
   it('resolves same-file definitions for declared sets', () => {
     const definition = findDefinitionAtPosition(LINGO_SOURCE, 9, 13);
@@ -38,6 +55,15 @@ END`;
     expect(definition).toMatchObject({
       name: 'X',
       line: 3,
+    });
+  });
+
+  it('resolves 2d transportation variable usages back to the product-set declaration', () => {
+    const definition = findDefinitionAtPosition(TRANSPORTATION_SOURCE, 12, 39);
+
+    expect(definition).toMatchObject({
+      name: 'X',
+      line: 5,
     });
   });
 });
