@@ -30,4 +30,15 @@ describe('themeCatalog', () => {
     expect(resolveAppThemeId('pitch-black')).toBe('zed-midnight');
     expect(resolveAppThemeId('minimal-light')).toBe('vercel-geist');
   });
+
+  it('exposes layered workbench tokens beyond the legacy flat palette', () => {
+    const theme = getThemeDefinition(DEFAULT_APP_THEME_ID);
+
+    expect(theme.tokens.surfaceCanvas).toBeTruthy();
+    expect(theme.tokens.surfacePanelElevated).toBeTruthy();
+    expect(theme.tokens.strokeDefault).toBeTruthy();
+    expect(theme.tokens.focusRing).toBeTruthy();
+    expect(theme.tokens.motionFast).toBeTruthy();
+    expect(theme.tokens.radiusLg).toBeTruthy();
+  });
 });

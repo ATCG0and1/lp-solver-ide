@@ -57,6 +57,7 @@ export function WelcomePage() {
     {
       title: '新建运筹学模型',
       description: '从空白模板开始，直接进入编辑器和诊断联动工作流。',
+      meta: '空白文档 · 直接进入编辑器',
       icon: FilePlus,
       onClick: createNewModel,
       prewarmEditor: true,
@@ -64,6 +65,7 @@ export function WelcomePage() {
     {
       title: '载入题目案例',
       description: '打开本地 `.lpi` 文件，并自动加入最近打开列表。',
+      meta: '本地文件 · 最近打开可追溯',
       icon: FolderOpen,
       onClick: () => void openModel(),
       prewarmEditor: true,
@@ -71,6 +73,7 @@ export function WelcomePage() {
     {
       title: '插入完整样例',
       description: '一键注入集合、数据与约束俱全的标准生产计划模型。',
+      meta: '集合数据 + 约束联动 + 结果映射',
       icon: FileText,
       onClick: insertCompleteExample,
       prewarmEditor: true,
@@ -94,64 +97,80 @@ export function WelcomePage() {
   return (
     <div className="welcome-shell">
       <section className="welcome-hero">
-        <p className="welcome-kicker">LP Solver IDE Workbench</p>
-        <h1 className="welcome-title">把建模、编译、求解与单纯形推演，收束到一个连续的课程工作台里。</h1>
-        <p className="welcome-copy">
-          项目采用“前端 LINGO 编译器 + 双引擎求解路线”的结构：plain continuous LP
-          保留内置单纯形与教学型 tableau，变量域与边界则沿着 HiGHS 原生桌面通道继续推进。
-        </p>
-        <div className="welcome-actions">
-          <button
-            className="welcome-primary-action ui-pressable"
-            onClick={createNewModel}
-            onFocus={warmEditorRuntime}
-            onMouseEnter={warmEditorRuntime}
-            type="button"
-          >
-            <FilePlus className="welcome-inline-icon" />
-            新建运筹学模型
-          </button>
-          <button
-            className="welcome-secondary-action ui-pressable"
-            onClick={() => void openModel()}
-            onFocus={warmEditorRuntime}
-            onMouseEnter={warmEditorRuntime}
-            type="button"
-          >
-            <FolderOpen className="welcome-inline-icon" />
-            打开本地模型
-          </button>
-          <button
-            className="welcome-secondary-action ui-pressable"
-            onClick={showArchitectureOverview}
-            type="button"
-          >
-            <Settings className="welcome-inline-icon" />
-            查看技术栈与架构
-          </button>
-          <button className="ghost-button ui-pressable" onClick={showSyntaxReference} type="button">
-            <BookOpen className="welcome-inline-icon" />
-            打开语法参考
-          </button>
+        <div className="welcome-hero-grid">
+          <div className="welcome-hero-main">
+            <div className="welcome-hero-headline">
+              <p className="welcome-kicker">LP Solver IDE Workbench</p>
+              <span className="status-pill is-running">Desktop modeling studio</span>
+            </div>
+            <h1 className="welcome-title">把建模、编译、求解与单纯形推演，收束到一个连续的课程工作台里。</h1>
+            <p className="welcome-copy">
+              项目采用“前端 LINGO 编译器 + 双引擎求解路线”的结构：plain continuous LP
+              保留内置单纯形与教学型 tableau，变量域与边界则沿着 HiGHS 原生桌面通道继续推进。
+            </p>
+            <div className="welcome-actions">
+              <button
+                className="welcome-primary-action ui-pressable"
+                onClick={createNewModel}
+                onFocus={warmEditorRuntime}
+                onMouseEnter={warmEditorRuntime}
+                type="button"
+              >
+                <FilePlus className="welcome-inline-icon" />
+                新建运筹学模型
+              </button>
+              <button
+                className="welcome-secondary-action ui-pressable"
+                onClick={() => void openModel()}
+                onFocus={warmEditorRuntime}
+                onMouseEnter={warmEditorRuntime}
+                type="button"
+              >
+                <FolderOpen className="welcome-inline-icon" />
+                打开本地模型
+              </button>
+              <button
+                className="welcome-secondary-action ui-pressable"
+                onClick={showArchitectureOverview}
+                type="button"
+              >
+                <Settings className="welcome-inline-icon" />
+                查看技术栈与架构
+              </button>
+              <button className="ghost-button ui-pressable" onClick={showSyntaxReference} type="button">
+                <BookOpen className="welcome-inline-icon" />
+                打开语法参考
+              </button>
+            </div>
+          </div>
+          <div className="welcome-hero-metrics">
+            {welcomeActionCards.map((card, index) => (
+              <article className="welcome-hero-metric-card" key={card.title}>
+                <span className="welcome-hero-metric-index">0{index + 1}</span>
+                <div className="welcome-hero-metric-body">
+                  <h2 className="welcome-panel-title">{card.title}</h2>
+                  <p className="welcome-panel-copy">{card.description}</p>
+                </div>
+              </article>
+            ))}
+          </div>
         </div>
       </section>
 
-      <section className="welcome-grid">
-        {welcomeActionCards.map((card) => (
-          <article className="welcome-panel" key={card.title}>
-            <h2 className="welcome-panel-title">{card.title}</h2>
-            <p className="welcome-panel-copy">{card.description}</p>
-          </article>
-        ))}
-      </section>
-
-      <div className="welcome-grid">
-        <div className="welcome-stack">
-          <section className="welcome-panel">
+      <section className="welcome-panel welcome-launchpad">
+        <div className="section-header welcome-section-header">
+          <div>
+            <p className="eyebrow">Launchpad</p>
+            <h2 className="welcome-panel-title">工作台启动</h2>
+          </div>
+          <p className="welcome-section-copy">从空白模型、课程样例和最近文件进入同一条建模—求解—诊断主路径。</p>
+        </div>
+        <div className="welcome-launchpad-grid">
+          <section className="welcome-subpanel">
             <div className="section-header">
               <div>
                 <p className="eyebrow">开始</p>
-                <h2 className="welcome-panel-title">进入工作流</h2>
+                <h3 className="welcome-panel-title">进入求解主工作流</h3>
               </div>
             </div>
             <div className="welcome-action-list">
@@ -174,17 +193,18 @@ export function WelcomePage() {
                       <span className="welcome-action-title">{action.title}</span>
                       <span className="welcome-action-description">{action.description}</span>
                     </span>
+                    <span className="welcome-action-meta mono">{action.meta}</span>
                   </button>
                 );
               })}
             </div>
           </section>
 
-          <section className="welcome-panel">
+          <section className="welcome-subpanel">
             <div className="section-header">
               <div>
                 <p className="eyebrow">最近</p>
-                <h2 className="welcome-panel-title">最近打开的模型</h2>
+                <h3 className="welcome-panel-title">最近打开的模型</h3>
               </div>
             </div>
             {recentFiles.length > 0 ? (
@@ -212,78 +232,78 @@ export function WelcomePage() {
             )}
           </section>
         </div>
+      </section>
 
-        <div className="welcome-stack">
-          <section className="welcome-panel">
-            <div className="section-header">
-              <div>
-                <p className="eyebrow">学习路径</p>
-                <h2 className="welcome-panel-title">从架构到语法再到可视化调试</h2>
-              </div>
-              <GraduationCap size={16} />
+      <div className="welcome-grid">
+        <section className="welcome-panel">
+          <div className="section-header">
+            <div>
+              <p className="eyebrow">学习路径</p>
+              <h2 className="welcome-panel-title">从架构到语法再到可视化调试</h2>
             </div>
-            <div className="syntax-summary-grid">
-              {walkthroughCards.map((card) => {
-                const Icon = card.icon;
+            <GraduationCap size={16} />
+          </div>
+          <div className="syntax-summary-grid">
+            {walkthroughCards.map((card) => {
+              const Icon = card.icon;
 
-                return (
-                  <button
-                    className="welcome-action-tile ui-pressable"
-                    key={card.title}
-                    onClick={card.onClick}
-                    onFocus={card.prewarmEditor ? warmEditorRuntime : undefined}
-                    onMouseEnter={card.prewarmEditor ? warmEditorRuntime : undefined}
-                    type="button"
-                  >
-                    <div className="section-header">
-                      <h3 className="welcome-panel-title">{card.title}</h3>
-                      <Icon size={16} />
-                    </div>
-                    <p className="welcome-panel-copy">{card.description}</p>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          <section className="welcome-panel">
-            <div className="section-header">
-              <div>
-                <p className="eyebrow">主题</p>
-                <h2 className="welcome-panel-title">同一套主题，同时驱动 UI 与编辑器</h2>
-              </div>
-              <Palette size={16} />
-            </div>
-            <p className="welcome-panel-copy">
-              这里的主题卡片已经接入新主题引擎。切换后会立即同步到整个工作台和 Monaco。
-            </p>
-            <div className="welcome-theme-grid">
-              {APP_THEMES.map((theme) => (
+              return (
                 <button
-                  className={`theme-preview-card ui-pressable ${theme.id === themeId ? 'is-active' : ''}`}
-                  key={theme.id}
-                  onClick={() => setThemeId(theme.id)}
+                  className="welcome-action-tile ui-pressable"
+                  key={card.title}
+                  onClick={card.onClick}
+                  onFocus={card.prewarmEditor ? warmEditorRuntime : undefined}
+                  onMouseEnter={card.prewarmEditor ? warmEditorRuntime : undefined}
                   type="button"
                 >
-                  <div className="theme-preview-swatches" aria-hidden="true">
-                    {theme.previewSwatches.map((swatch) => (
-                      <span
-                        className="theme-preview-swatch"
-                        key={`${theme.id}-${swatch}`}
-                        style={{ background: swatch }}
-                      />
-                    ))}
+                  <div className="section-header">
+                    <h3 className="welcome-panel-title">{card.title}</h3>
+                    <Icon size={16} />
                   </div>
-                  <div className="welcome-theme-meta">
-                    <span className="theme-preview-title">{theme.label}</span>
-                    {theme.id === themeId ? <span className="status-pill">当前主题</span> : null}
-                  </div>
-                  <p className="theme-preview-copy">{theme.description}</p>
+                  <p className="welcome-panel-copy">{card.description}</p>
                 </button>
-              ))}
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="welcome-panel">
+          <div className="section-header">
+            <div>
+              <p className="eyebrow">主题</p>
+              <h2 className="welcome-panel-title">同一套主题，同时驱动 UI 与编辑器</h2>
             </div>
-          </section>
-        </div>
+            <Palette size={16} />
+          </div>
+          <p className="welcome-panel-copy">
+            这里的主题卡片已经接入新主题引擎。切换后会立即同步到整个工作台和 Monaco。
+          </p>
+          <div className="welcome-theme-grid">
+            {APP_THEMES.map((theme) => (
+              <button
+                className={`theme-preview-card ui-pressable ${theme.id === themeId ? 'is-active' : ''}`}
+                key={theme.id}
+                onClick={() => setThemeId(theme.id)}
+                type="button"
+              >
+                <div className="theme-preview-swatches" aria-hidden="true">
+                  {theme.previewSwatches.map((swatch) => (
+                    <span
+                      className="theme-preview-swatch"
+                      key={`${theme.id}-${swatch}`}
+                      style={{ background: swatch }}
+                    />
+                  ))}
+                </div>
+                <div className="welcome-theme-meta">
+                  <span className="theme-preview-title">{theme.label}</span>
+                  {theme.id === themeId ? <span className="status-pill">当前主题</span> : null}
+                </div>
+                <p className="theme-preview-copy">{theme.description}</p>
+              </button>
+            ))}
+          </div>
+        </section>
       </div>
     </div>
   );

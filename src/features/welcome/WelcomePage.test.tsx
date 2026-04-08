@@ -46,4 +46,13 @@ describe('WelcomePage', () => {
     expect(markup).toContain('theme-preview-card ui-pressable is-active');
     expect(markup).not.toContain('text-neutral-');
   });
+
+  it('renders the launchpad-specific hero and workflow surfaces', () => {
+    const markup = renderToStaticMarkup(<WelcomePage />);
+
+    expect(markup).toContain('welcome-hero-grid');
+    expect(markup).toContain('welcome-hero-metrics');
+    expect(markup).toContain('welcome-launchpad-grid');
+    expect(markup).toContain('工作台启动');
+  });
 });

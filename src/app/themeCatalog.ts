@@ -17,6 +17,7 @@ const LEGACY_THEME_ID_ALIASES: Record<string, AppThemeId> = {
 export interface SemanticTokens {
   colorScheme: 'dark' | 'light';
   uiFont: string;
+  displayFont: string;
   monoFont: string;
   appBg: string;
   activityBg: string;
@@ -70,7 +71,70 @@ export interface SemanticTokens {
   inactiveSelection: string;
   number: string;
   typeIdentifier: string;
+  surfaceCanvas: string;
+  surfaceCanvasElevated: string;
+  surfacePanelElevated: string;
+  surfacePanelMuted: string;
+  strokeSubtle: string;
+  strokeDefault: string;
+  strokeStrong: string;
+  strokeFocus: string;
+  focusRing: string;
+  shadowPanel: string;
+  shadowFloating: string;
+  fxNoiseOpacity: string;
+  fxVignetteOpacity: string;
+  fxAccentGlow: string;
+  motionFast: string;
+  motionBase: string;
+  motionEmphasis: string;
+  radiusSm: string;
+  radiusMd: string;
+  radiusLg: string;
+  radiusXl: string;
+  fontSizeXs: string;
+  fontSizeSm: string;
+  fontSizeBase: string;
+  fontSizeLg: string;
+  fontSizeXl: string;
+  leadingTight: string;
+  leadingBase: string;
+  leadingRelaxed: string;
 }
+
+type ThemeSeedTokens = Omit<
+  SemanticTokens,
+  | 'displayFont'
+  | 'surfaceCanvas'
+  | 'surfaceCanvasElevated'
+  | 'surfacePanelElevated'
+  | 'surfacePanelMuted'
+  | 'strokeSubtle'
+  | 'strokeDefault'
+  | 'strokeStrong'
+  | 'strokeFocus'
+  | 'focusRing'
+  | 'shadowPanel'
+  | 'shadowFloating'
+  | 'fxNoiseOpacity'
+  | 'fxVignetteOpacity'
+  | 'fxAccentGlow'
+  | 'motionFast'
+  | 'motionBase'
+  | 'motionEmphasis'
+  | 'radiusSm'
+  | 'radiusMd'
+  | 'radiusLg'
+  | 'radiusXl'
+  | 'fontSizeXs'
+  | 'fontSizeSm'
+  | 'fontSizeBase'
+  | 'fontSizeLg'
+  | 'fontSizeXl'
+  | 'leadingTight'
+  | 'leadingBase'
+  | 'leadingRelaxed'
+>;
 
 export interface AppThemeDefinition {
   id: AppThemeId;
@@ -98,82 +162,120 @@ function createThemeDefinition({
   label: string;
   description: string;
   previewSwatches: [string, string, string];
-  tokens: SemanticTokens;
+  tokens: ThemeSeedTokens;
 }): AppThemeDefinition {
+  const workbenchTokens = createWorkbenchTokens(tokens);
+
   return {
     id,
     label,
     description,
     previewSwatches,
-    tokens,
-    monacoBase: tokens.colorScheme === 'dark' ? 'vs-dark' : 'vs',
+    tokens: workbenchTokens,
+    monacoBase: workbenchTokens.colorScheme === 'dark' ? 'vs-dark' : 'vs',
     monacoRules: [
       {
         token: 'comment',
-        foreground: tokens.textMuted.replace('#', ''),
+        foreground: workbenchTokens.textMuted.replace('#', ''),
         fontStyle: 'italic',
       },
       {
         token: 'keyword',
-        foreground: tokens.accent.replace('#', ''),
+        foreground: workbenchTokens.accent.replace('#', ''),
       },
       {
         token: 'operator',
-        foreground: tokens.textMain.replace('#', ''),
+        foreground: workbenchTokens.textMain.replace('#', ''),
       },
       {
         token: 'number',
-        foreground: tokens.number.replace('#', ''),
+        foreground: workbenchTokens.number.replace('#', ''),
       },
       {
         token: 'identifier',
-        foreground: tokens.textMain.replace('#', ''),
+        foreground: workbenchTokens.textMain.replace('#', ''),
       },
       {
         token: 'type.identifier',
-        foreground: tokens.typeIdentifier.replace('#', ''),
+        foreground: workbenchTokens.typeIdentifier.replace('#', ''),
       },
       {
         token: 'delimiter',
-        foreground: tokens.textMain.replace('#', ''),
+        foreground: workbenchTokens.textMain.replace('#', ''),
       },
       {
         token: 'delimiter.bracket',
-        foreground: tokens.textMain.replace('#', ''),
+        foreground: workbenchTokens.textMain.replace('#', ''),
       },
     ],
     monacoColors: {
-      'editor.background': tokens.editorBg,
-      'editor.foreground': tokens.textMain,
-      'editor.lineHighlightBackground': tokens.panelBg2,
+      'editor.background': workbenchTokens.editorBg,
+      'editor.foreground': workbenchTokens.textMain,
+      'editor.lineHighlightBackground': workbenchTokens.panelBg2,
       'editor.lineHighlightBorder': '#00000000',
-      'editorCursor.foreground': tokens.accent,
-      'editor.selectionBackground': tokens.selection,
-      'editor.inactiveSelectionBackground': tokens.inactiveSelection,
-      'editor.selectionHighlightBackground': tokens.accentSoft,
-      'editor.wordHighlightBackground': tokens.accentSoft,
-      'editor.wordHighlightStrongBackground': tokens.selection,
-      'editorLineNumber.foreground': tokens.textMuted,
-      'editorLineNumber.activeForeground': tokens.textMain,
-      'editorIndentGuide.background1': tokens.panelBorder,
-      'editorIndentGuide.activeBackground1': tokens.textSoft,
-      'editorWhitespace.foreground': tokens.panelBorder,
-      'editorBracketMatch.background': tokens.surfaceCard,
-      'editorBracketMatch.border': tokens.accent,
-      'editorHoverWidget.background': tokens.tooltipBg,
-      'editorHoverWidget.border': tokens.panelBorder,
-      'editorSuggestWidget.background': tokens.surfaceCard,
-      'editorSuggestWidget.border': tokens.panelBorder,
-      'editorSuggestWidget.foreground': tokens.textMain,
-      'editorSuggestWidget.selectedBackground': tokens.panelBg2,
-      'editorSuggestWidget.highlightForeground': tokens.accent,
-      'scrollbarSlider.background': tokens.scrollbarThumb,
-      'scrollbarSlider.hoverBackground': tokens.scrollbarThumbHover,
-      'scrollbarSlider.activeBackground': tokens.scrollbarThumbHover,
+      'editorCursor.foreground': workbenchTokens.accent,
+      'editor.selectionBackground': workbenchTokens.selection,
+      'editor.inactiveSelectionBackground': workbenchTokens.inactiveSelection,
+      'editor.selectionHighlightBackground': workbenchTokens.accentSoft,
+      'editor.wordHighlightBackground': workbenchTokens.accentSoft,
+      'editor.wordHighlightStrongBackground': workbenchTokens.selection,
+      'editorLineNumber.foreground': workbenchTokens.textMuted,
+      'editorLineNumber.activeForeground': workbenchTokens.textMain,
+      'editorIndentGuide.background1': workbenchTokens.panelBorder,
+      'editorIndentGuide.activeBackground1': workbenchTokens.textSoft,
+      'editorWhitespace.foreground': workbenchTokens.panelBorder,
+      'editorBracketMatch.background': workbenchTokens.surfaceCard,
+      'editorBracketMatch.border': workbenchTokens.accent,
+      'editorHoverWidget.background': workbenchTokens.tooltipBg,
+      'editorHoverWidget.border': workbenchTokens.panelBorder,
+      'editorSuggestWidget.background': workbenchTokens.surfaceCard,
+      'editorSuggestWidget.border': workbenchTokens.panelBorder,
+      'editorSuggestWidget.foreground': workbenchTokens.textMain,
+      'editorSuggestWidget.selectedBackground': workbenchTokens.panelBg2,
+      'editorSuggestWidget.highlightForeground': workbenchTokens.accent,
+      'scrollbarSlider.background': workbenchTokens.scrollbarThumb,
+      'scrollbarSlider.hoverBackground': workbenchTokens.scrollbarThumbHover,
+      'scrollbarSlider.activeBackground': workbenchTokens.scrollbarThumbHover,
       'editorOverviewRuler.border': '#00000000',
-      'editorGutter.background': tokens.editorBg,
-      'minimap.background': tokens.editorBg,
+      'editorGutter.background': workbenchTokens.editorBg,
+      'minimap.background': workbenchTokens.editorBg,
     },
+  };
+}
+
+function createWorkbenchTokens(tokens: ThemeSeedTokens): SemanticTokens {
+  return {
+    ...tokens,
+    displayFont: tokens.uiFont,
+    surfaceCanvas: tokens.panelBg3,
+    surfaceCanvasElevated: tokens.panelBg,
+    surfacePanelElevated: tokens.panelBg2,
+    surfacePanelMuted: tokens.surfaceSoft,
+    strokeSubtle: tokens.panelBorder,
+    strokeDefault: tokens.panelBorder,
+    strokeStrong: tokens.panelBorderStrong,
+    strokeFocus: tokens.accent,
+    focusRing: tokens.accentSoft,
+    shadowPanel: tokens.elevatedShadow,
+    shadowFloating: tokens.elevatedShadow,
+    fxNoiseOpacity: tokens.colorScheme === 'dark' ? '0.07' : '0.035',
+    fxVignetteOpacity: tokens.colorScheme === 'dark' ? '0.3' : '0.08',
+    fxAccentGlow: tokens.colorScheme === 'dark' ? '0 0 0 1px rgba(255,255,255,0.02), 0 24px 64px color-mix(in srgb, var(--accent) 16%, transparent)' : '0 0 0 1px rgba(0,0,0,0.02), 0 18px 48px color-mix(in srgb, var(--accent) 8%, transparent)',
+    motionFast: '120ms',
+    motionBase: '180ms',
+    motionEmphasis: '260ms',
+    radiusSm: '8px',
+    radiusMd: '12px',
+    radiusLg: '16px',
+    radiusXl: '20px',
+    fontSizeXs: '11px',
+    fontSizeSm: '12px',
+    fontSizeBase: '13px',
+    fontSizeLg: '16px',
+    fontSizeXl: '28px',
+    leadingTight: '1.2',
+    leadingBase: '1.45',
+    leadingRelaxed: '1.6',
   };
 }
 

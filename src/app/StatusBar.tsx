@@ -78,7 +78,7 @@ export function StatusBar() {
 
   return (
     <footer className="status-bar">
-      <div className="status-group">
+      <div className="status-group status-group-left">
         <StatusItem className="status-item-strong">
           <FileCode aria-hidden="true" className="status-item-icon" size={12} />
           <span className="status-item-value">{currentFileName}</span>

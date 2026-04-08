@@ -86,43 +86,50 @@ export function AppShell() {
 
   return (
     <div className="app-shell text-sm">
+      <div aria-hidden="true" className="app-shell-scene">
+        <div className="app-shell-backdrop" />
+        <div className="app-shell-vignette" />
+        <div className="app-shell-noise" />
+      </div>
       <MenuBar />
       <div className="workspace-shell workspace-shell-static">
-        {isBottomPaneVisible ? (
-          <Group className="min-h-0 min-w-0" orientation="vertical">
-            <Panel className="workspace-main" defaultSize={73} minSize={48}>
+        <div className="workspace-stage">
+          {isBottomPaneVisible ? (
+            <Group className="workspace-stage-body min-h-0 min-w-0" orientation="vertical">
+              <Panel className="workspace-main" defaultSize={73} minSize={48}>
+                <WorkbenchMain
+                  isResultPaneVisible={isResultPaneVisible}
+                  shouldHydrateDeferredChrome={shouldHydrateDeferredChrome}
+                  shouldLoadResultPane={shouldLoadResultPane}
+                />
+              </Panel>
+              <Separator className="resize-handle resize-handle-row" />
+              <Panel defaultSize={27} minSize={18} className="workspace-main border-t border-panel-border">
+                {shouldLoadBottomPanel ? (
+                  <Suspense fallback={<PanelLoadingFrame message="正在加载底部面板..." />}>
+                    <LazyBottomPanel />
+                  </Suspense>
+                ) : (
+                  <BottomPanelPlaceholder
+                    message={
+                      shouldHydrateDeferredChrome
+                        ? '正在准备底部面板...'
+                        : '欢迎页阶段暂不加载底部工作台。进入编辑器后再激活。'
+                    }
+                  />
+                )}
+              </Panel>
+            </Group>
+          ) : (
+            <div className="workspace-stage-body workspace-main workspace-main-single">
               <WorkbenchMain
                 isResultPaneVisible={isResultPaneVisible}
                 shouldHydrateDeferredChrome={shouldHydrateDeferredChrome}
                 shouldLoadResultPane={shouldLoadResultPane}
               />
-            </Panel>
-            <Separator className="resize-handle resize-handle-row" />
-            <Panel defaultSize={27} minSize={18} className="workspace-main border-t border-panel-border">
-              {shouldLoadBottomPanel ? (
-                <Suspense fallback={<PanelLoadingFrame message="正在加载底部面板..." />}>
-                  <LazyBottomPanel />
-                </Suspense>
-              ) : (
-                <BottomPanelPlaceholder
-                  message={
-                    shouldHydrateDeferredChrome
-                      ? '正在准备底部面板...'
-                      : '欢迎页阶段暂不加载底部工作台。进入编辑器后再激活。'
-                  }
-                />
-              )}
-            </Panel>
-          </Group>
-        ) : (
-          <div className="workspace-main workspace-main-single">
-            <WorkbenchMain
-              isResultPaneVisible={isResultPaneVisible}
-              shouldHydrateDeferredChrome={shouldHydrateDeferredChrome}
-              shouldLoadResultPane={shouldLoadResultPane}
-            />
-          </div>
-        )}
+            </div>
+          )}
+        </div>
       </div>
       <StatusBar />
     </div>
