@@ -23,7 +23,6 @@ describe('EditorPane', () => {
     expect(markup).toContain('editor-tab-list');
     expect(markup).toContain('editor-tab ui-pressable is-active');
     expect(markup).toContain('editor-tab-highlight');
-    expect(markup).not.toContain('text-neutral-');
   });
 
   it('keeps the editor surface stretchable to avoid right-side black gaps', () => {

@@ -8,8 +8,11 @@ import {
 } from './themeCatalog';
 
 describe('themeCatalog', () => {
-  it('ships three boutique workbench themes', () => {
+  it('ships flagship plus god-tier workbench themes', () => {
     expect(APP_THEMES.map((theme) => theme.id)).toEqual([
+      'quantum-prism',
+      'crimson-matrix',
+      'aether-aurora',
       'zed-midnight',
       'vercel-geist',
       'rose-pine',

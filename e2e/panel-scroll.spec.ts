@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 function buildOverflowLingoSource(productCount: number) {
   const products = Array.from({ length: productCount }, (_, index) => `P${index + 1}`).join(', ');
@@ -25,17 +25,53 @@ END`;
 
 const OVERFLOW_LINGO_SOURCE = buildOverflowLingoSource(20);
 
+async function waitForEditor(page: Page) {
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(() => {
+          const runtimeWindow = window as typeof window & {
+            __LP_EDITOR__?: unknown;
+          };
+
+          return Boolean(runtimeWindow.__LP_EDITOR__);
+        }),
+      { timeout: 10000 },
+    )
+    .toBe(true);
+}
+
+async function setEditorSource(page: Page, source: string) {
+  await waitForEditor(page);
+  await page.evaluate((nextSource) => {
+    const runtimeWindow = window as typeof window & {
+      __LP_EDITOR__?: {
+        getModel: () => { setValue: (value: string) => void } | null;
+        setPosition?: (position: { lineNumber: number; column: number }) => void;
+        setScrollTop?: (value: number) => void;
+        focus?: () => void;
+      };
+    };
+
+    const editor = runtimeWindow.__LP_EDITOR__;
+    const model = editor?.getModel?.();
+
+    if (!model) {
+      throw new Error('Monaco model is not ready');
+    }
+
+    model.setValue(nextSource);
+    editor?.setPosition?.({ lineNumber: 1, column: 1 });
+    editor?.setScrollTop?.(0);
+    editor?.focus?.();
+  }, source);
+}
+
 test('result pane keeps a right-side gutter when overflowing', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 500 });
-  await page.goto('/');
-  await page.waitForLoadState('networkidle');
-  await page.getByRole('button', { name: '插入基础模板', exact: true }).click();
-  await page.locator('.monaco-editor .view-lines').waitFor({ timeout: 10000 });
-
-  await page.locator('.monaco-editor .view-lines').first().click();
-  await page.keyboard.press('Control+A');
-  await page.keyboard.press('Delete');
-  await page.keyboard.insertText(OVERFLOW_LINGO_SOURCE);
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /注入测试案例/ }).click();
+  await setEditorSource(page, OVERFLOW_LINGO_SOURCE);
 
   await page.locator('button[title="运行当前模型"]').click();
   await expect(page.getByText('最优', { exact: true })).toBeVisible({ timeout: 5000 });
@@ -72,15 +108,9 @@ test('result pane keeps a right-side gutter when overflowing', async ({ page }) 
 
 test('solved workspace still avoids page-level overflow when panels are visible', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 500 });
-  await page.goto('/');
-  await page.waitForLoadState('networkidle');
-  await page.getByRole('button', { name: '插入基础模板', exact: true }).click();
-  await page.locator('.monaco-editor .view-lines').waitFor({ timeout: 10000 });
-
-  await page.locator('.monaco-editor .view-lines').first().click();
-  await page.keyboard.press('Control+A');
-  await page.keyboard.press('Delete');
-  await page.keyboard.insertText(OVERFLOW_LINGO_SOURCE);
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /注入测试案例/ }).click();
+  await setEditorSource(page, OVERFLOW_LINGO_SOURCE);
 
   await page.locator('button[title="运行当前模型"]').click();
   await expect(page.getByText('最优', { exact: true })).toBeVisible({ timeout: 5000 });

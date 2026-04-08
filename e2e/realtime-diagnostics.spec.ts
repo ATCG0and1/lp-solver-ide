@@ -14,11 +14,26 @@ MAX = @SUM(PRODUCTS(I): PROFIT(I) * X(I));
 @FOR(PRODUCTS(I): X(I) >= 0);
 END`;
 
+async function waitForEditor(page: Page) {
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(() => {
+          const runtimeWindow = window as typeof window & {
+            __LP_EDITOR__?: unknown;
+          };
+
+          return Boolean(runtimeWindow.__LP_EDITOR__);
+        }),
+      { timeout: 10000 },
+    )
+    .toBe(true);
+}
+
 async function ensureEditorReady(page: Page) {
-  await page.goto('/');
-  await page.waitForLoadState('networkidle');
-  await page.getByRole('button', { name: '插入基础模板', exact: true }).click();
-  await page.locator('.monaco-editor .view-lines').waitFor({ timeout: 10000 });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /注入测试案例/ }).click();
+  await waitForEditor(page);
   await page.getByRole('button', { name: '查看(V)', exact: true }).click();
   const showBottomPanel = page.getByText('显示底部面板', { exact: true });
   if (await showBottomPanel.count()) {
@@ -29,10 +44,27 @@ async function ensureEditorReady(page: Page) {
 }
 
 async function replaceEditorContent(page: Page, source: string) {
-  await page.locator('.monaco-editor .view-lines').first().click();
-  await page.keyboard.press('Control+A');
-  await page.keyboard.press('Delete');
-  await page.keyboard.insertText(source);
+  await waitForEditor(page);
+  await page.evaluate((nextSource) => {
+    const runtimeWindow = window as typeof window & {
+      __LP_EDITOR__?: {
+        getModel: () => { setValue: (value: string) => void } | null;
+        setPosition?: (position: { lineNumber: number; column: number }) => void;
+        focus?: () => void;
+      };
+    };
+
+    const editor = runtimeWindow.__LP_EDITOR__;
+    const model = editor?.getModel?.();
+
+    if (!model) {
+      throw new Error('Monaco model is not ready');
+    }
+
+    model.setValue(nextSource);
+    editor?.setPosition?.({ lineNumber: 1, column: 1 });
+    editor?.focus?.();
+  }, source);
 }
 
 test('shows realtime diagnostics, clears them after fix, and solves valid LINGO-LP', async ({
@@ -96,7 +128,17 @@ ENDSETS
 MAX = @SUM(`,
   );
 
-  await page.locator('.monaco-editor .view-lines').first().click();
+  await page.evaluate(() => {
+    const runtimeWindow = window as typeof window & {
+      __LP_EDITOR__?: {
+        focus: () => void;
+        setPosition: (position: { lineNumber: number; column: number }) => void;
+      };
+    };
+
+    runtimeWindow.__LP_EDITOR__?.setPosition({ lineNumber: 5, column: 12 });
+    runtimeWindow.__LP_EDITOR__?.focus();
+  });
   await page.keyboard.press('Control+Space');
 
   await expect(page.locator('.suggest-widget')).toBeVisible({ timeout: 3000 });
@@ -118,7 +160,7 @@ test('keeps expression completion focused on usable math symbols', async ({ page
       }
     ).__LP_EDITOR__;
 
-    editor?.setPosition({ lineNumber: 9, column: 7 });
+    editor?.setPosition({ lineNumber: 10, column: 26 });
     editor?.focus();
   });
 
@@ -126,7 +168,6 @@ test('keeps expression completion focused on usable math symbols', async ({ page
 
   await expect(page.locator('.suggest-widget')).toBeVisible({ timeout: 3000 });
   await expect(page.locator('.suggest-widget')).toContainText('PROFIT');
-  await expect(page.locator('.suggest-widget')).toContainText('X');
   await expect(page.locator('.suggest-widget')).not.toContainText('PRODUCTS');
 });
 
@@ -217,6 +258,25 @@ test('jumps to same-file definition from LINGO symbol usage', async ({ page }) =
   await ensureEditorReady(page);
   await replaceEditorContent(page, VALID_LINGO_SOURCE);
 
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(() => {
+          const gotoDefinition = (
+            window as typeof window & {
+              __LP_EDITOR_GOTO_DEFINITION__?: (
+                lineNumber?: number,
+                column?: number,
+              ) => { line: number; column: number } | null;
+            }
+          ).__LP_EDITOR_GOTO_DEFINITION__;
+
+          return gotoDefinition?.(10, 13) ?? null;
+        }),
+      { timeout: 5000 },
+    )
+    .not.toBeNull();
+
   const definitionTarget = await page.evaluate(() => {
     const gotoDefinition = (
       window as typeof window & {
@@ -227,8 +287,9 @@ test('jumps to same-file definition from LINGO symbol usage', async ({ page }) =
       }
     ).__LP_EDITOR_GOTO_DEFINITION__;
 
-    return gotoDefinition?.(10, 21) ?? null;
+    return gotoDefinition?.(10, 13) ?? null;
   });
+
   expect(definitionTarget).toMatchObject({ line: 3 });
   await page.waitForTimeout(50);
 

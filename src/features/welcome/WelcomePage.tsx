@@ -1,13 +1,5 @@
 import { useEffect } from 'react';
-import {
-  BookOpen,
-  FilePlus,
-  FileText,
-  FolderOpen,
-  GraduationCap,
-  Palette,
-  Settings,
-} from 'lucide-react';
+import { BookOpen, FilePlus, FileText, FolderOpen, Settings } from 'lucide-react';
 import { APP_THEMES } from '../../app/themeCatalog';
 import { useIdeCommands } from '../../app/useIdeCommands';
 import { useSettingsStore } from '../../stores/settingsStore';
@@ -21,50 +13,38 @@ export function WelcomePage() {
   const themeId = useSettingsStore((state) => state.themeId);
   const setThemeId = useSettingsStore((state) => state.setThemeId);
 
-  const walkthroughCards = [
-    {
-      title: 'IDE 核心功能集锦',
-      description: '了解如何查看右侧结果面板、如何联动查看行层级的诊断错误，以及底部独创的实时前瞻态单纯形表。',
-      icon: Settings,
-      onClick: showSyntaxReference,
-    },
-    {
-      title: 'LINGO 语法速查册',
-      description: '面向新手的 @SUM, @FOR 等关键字使用规则指南，了解怎么将口语化目标转成严格的数学模型约束。',
-      icon: BookOpen,
-      onClick: showSyntaxReference,
-    },
-    {
-      title: '集合与外部数据注入',
-      description: '直接注入一套包含集合、数据卡片与工厂产能约束的标准样例，快速感受解析树与求解联动。',
-      icon: BookOpen,
-      onClick: insertCompleteExample,
-      prewarmEditor: true,
-    },
-  ];
-
   const startActions = [
     {
-      title: '新建运筹学模型',
-      description: '从空白模板开始，直接进入编辑器和诊断联动工作流。',
+      title: '新建空模型...',
       icon: FilePlus,
       onClick: createNewModel,
       prewarmEditor: true,
     },
     {
-      title: '载入题目案例',
-      description: '打开本地 `.lpi` 文件，并自动加入最近打开列表。',
+      title: '载入本地模型...',
       icon: FolderOpen,
       onClick: () => void openModel(),
       prewarmEditor: true,
     },
     {
-      title: '插入完整样例',
-      description: '一键注入集合、数据与约束俱全的标准生产计划模型。',
+      title: '注入测试案例 (生产计划)',
       icon: FileText,
       onClick: insertCompleteExample,
       prewarmEditor: true,
     },
+  ];
+
+  const walkthroughCards = [
+    {
+      title: '本项目技术栈与架构介绍',
+      icon: Settings,
+      onClick: showSyntaxReference,
+    },
+    {
+      title: 'LINGO 语法参考手册',
+      icon: BookOpen,
+      onClick: showSyntaxReference,
+    }
   ];
 
   const warmEditorRuntime = () => {
@@ -82,180 +62,108 @@ export function WelcomePage() {
   }, []);
 
   return (
-    <div className="welcome-shell">
-      <section className="welcome-hero">
-        <p className="welcome-kicker">LP Solver IDE Workbench</p>
-        <h1 className="welcome-title">把建模、求解和单纯形推演，收束到一个连续的工作台里。</h1>
-        <p className="welcome-copy">
-          当前欢迎页已经接入统一主题引擎。你在这里切换的配色会同步驱动 DOM、Tailwind
-          语义色和 Monaco 编辑器，不再是割裂的两套皮肤。
-        </p>
-        <div className="welcome-actions">
-          <button
-            className="welcome-primary-action ui-pressable"
-            onClick={createNewModel}
-            onFocus={warmEditorRuntime}
-            onMouseEnter={warmEditorRuntime}
-            type="button"
-          >
-            <FilePlus className="welcome-inline-icon" />
-            新建运筹学模型
-          </button>
-          <button
-            className="welcome-secondary-action ui-pressable"
-            onClick={() => void openModel()}
-            onFocus={warmEditorRuntime}
-            onMouseEnter={warmEditorRuntime}
-            type="button"
-          >
-            <FolderOpen className="welcome-inline-icon" />
-            打开本地模型
-          </button>
-          <button className="ghost-button ui-pressable" onClick={showSyntaxReference} type="button">
-            <BookOpen className="welcome-inline-icon" />
-            打开语法速查
-          </button>
-        </div>
-      </section>
+    <div className="flex flex-col h-full w-full bg-app-bg text-neutral-300 overflow-y-auto px-16 py-20">
+      <div className="max-w-4xl max-h-full flex flex-col w-full mx-auto space-y-12">
+        <header className="flex flex-col gap-2">
+          <h1 className="text-[28px] font-light text-neutral-100 tracking-wide">LP Solver IDE</h1>
+          <p className="text-[13px] text-neutral-500 font-mono tracking-tight">Version 1.0.0-preview</p>
+        </header>
 
-      <div className="welcome-grid">
-        <div className="welcome-stack">
-          <section className="welcome-panel">
-            <div className="section-header">
-              <div>
-                <p className="eyebrow">开始</p>
-                <h2 className="welcome-panel-title">进入工作流</h2>
-              </div>
-            </div>
-            <div className="welcome-action-list">
-              {startActions.map((action) => {
-                const Icon = action.icon;
+        <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr] gap-x-24 gap-y-12">
+          <div className="flex flex-col space-y-10">
+            <section className="flex flex-col gap-3">
+              <h2 className="text-[11px] font-semibold text-neutral-500 uppercase tracking-widest mb-1">开始</h2>
+              <ul className="flex flex-col gap-1">
+                {startActions.map((action) => {
+                  const Icon = action.icon;
+                  return (
+                    <li key={action.title}>
+                      <button
+                        type="button"
+                        className="group flex items-center gap-3 w-full px-2 py-1.5 -ml-2 rounded text-neutral-300 hover:bg-white/[0.04] hover:text-accent transition-colors outline-none cursor-pointer"
+                        onClick={action.onClick}
+                        onMouseEnter={action.prewarmEditor ? warmEditorRuntime : undefined}
+                      >
+                        <Icon size={16} className="text-neutral-500 group-hover:text-accent transition-colors" />
+                        <span className="text-[13px] font-medium">{action.title}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
 
-                return (
-                  <button
-                    className="welcome-action-row ui-pressable"
-                    key={action.title}
-                    onClick={action.onClick}
-                    onFocus={action.prewarmEditor ? warmEditorRuntime : undefined}
-                    onMouseEnter={action.prewarmEditor ? warmEditorRuntime : undefined}
-                    type="button"
-                  >
-                    <span className="welcome-action-icon">
-                      <Icon size={16} />
-                    </span>
-                    <span className="welcome-action-copy">
-                      <span className="welcome-action-title">{action.title}</span>
-                      <span className="welcome-action-description">{action.description}</span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
+            <section className="flex flex-col gap-3">
+              <h2 className="text-[11px] font-semibold text-neutral-500 uppercase tracking-widest mb-1">最近打开</h2>
+              {recentFiles.length > 0 ? (
+                <ul className="flex flex-col gap-1">
+                  {recentFiles.slice(0, 5).map((file) => (
+                    <li key={file.path}>
+                      <button
+                        type="button"
+                        className="group flex items-center justify-between w-full px-2 py-1.5 -ml-2 rounded text-[13px] hover:bg-white/[0.04] transition-colors cursor-pointer"
+                        onClick={() => void openModel(file.path)}
+                      >
+                        <span className="text-accent hover:underline">{file.name}</span>
+                        <span className="text-neutral-600 font-mono text-[11px] truncate max-w-[200px]">
+                          {file.path}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-[13px] text-neutral-600 italic">暂无最近打开的模型。你可以从左侧载入一个。 </p>
+              )}
+            </section>
+          </div>
 
-          <section className="welcome-panel">
-            <div className="section-header">
-              <div>
-                <p className="eyebrow">最近</p>
-                <h2 className="welcome-panel-title">最近打开的模型</h2>
-              </div>
-            </div>
-            {recentFiles.length > 0 ? (
-              <div className="welcome-file-list">
-                {recentFiles.slice(0, 4).map((file) => (
-                  <button
-                    className="welcome-file-row ui-pressable"
-                    key={file.path}
-                    onClick={() => void openModel(file.path)}
-                    onFocus={warmEditorRuntime}
-                    onMouseEnter={warmEditorRuntime}
-                    title={file.path}
-                    type="button"
-                  >
-                    <FileText className="welcome-inline-icon" />
-                    <span className="welcome-action-copy">
-                      <span className="welcome-action-title">{file.name}</span>
-                      <span className="welcome-file-meta">{file.path}</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <p className="welcome-panel-copy">暂无最近打开的模型文件。打开一次本地 `.lpi` 文件后会自动进入这里。</p>
-            )}
-          </section>
-        </div>
+          <div className="flex flex-col space-y-10">
+            <section className="flex flex-col gap-3">
+              <h2 className="text-[11px] font-semibold text-neutral-500 uppercase tracking-widest mb-1">学习与参考</h2>
+              <ul className="flex flex-col gap-1">
+                {walkthroughCards.map((card) => {
+                  const Icon = card.icon;
+                  return (
+                    <li key={card.title}>
+                      <button
+                        type="button"
+                        onClick={card.onClick}
+                        className="group flex items-center gap-3 w-full px-2 py-1.5 -ml-2 rounded text-[13px] text-neutral-400 hover:bg-white/[0.04] hover:text-neutral-100 transition-colors cursor-pointer"
+                      >
+                        <Icon size={14} className="text-neutral-600 group-hover:text-neutral-400" />
+                        <span>{card.title}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
 
-        <div className="welcome-stack">
-          <section className="welcome-panel">
-            <div className="section-header">
-              <div>
-                <p className="eyebrow">学习路径</p>
-                <h2 className="welcome-panel-title">从语法到可视化调试</h2>
-              </div>
-              <GraduationCap size={16} />
-            </div>
-            <div className="syntax-summary-grid">
-              {walkthroughCards.map((card) => {
-                const Icon = card.icon;
-
-                return (
-                  <button
-                    className="welcome-action-tile ui-pressable"
-                    key={card.title}
-                    onClick={card.onClick}
-                    onFocus={card.prewarmEditor ? warmEditorRuntime : undefined}
-                    onMouseEnter={card.prewarmEditor ? warmEditorRuntime : undefined}
-                    type="button"
-                  >
-                    <div className="section-header">
-                      <h3 className="welcome-panel-title">{card.title}</h3>
-                      <Icon size={16} />
-                    </div>
-                    <p className="welcome-panel-copy">{card.description}</p>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          <section className="welcome-panel">
-            <div className="section-header">
-              <div>
-                <p className="eyebrow">主题</p>
-                <h2 className="welcome-panel-title">同一套主题，同时驱动 UI 与编辑器</h2>
-              </div>
-              <Palette size={16} />
-            </div>
-            <p className="welcome-panel-copy">
-              这里的主题卡片已经接入新主题引擎。切换后会立即同步到整个工作台和 Monaco。
-            </p>
-            <div className="welcome-theme-grid">
-              {APP_THEMES.map((theme) => (
-                <button
-                  className={`theme-preview-card ui-pressable ${theme.id === themeId ? 'is-active' : ''}`}
-                  key={theme.id}
-                  onClick={() => setThemeId(theme.id)}
-                  type="button"
-                >
-                  <div className="theme-preview-swatches" aria-hidden="true">
-                    {theme.previewSwatches.map((swatch) => (
+            <section className="flex flex-col gap-3">
+              <h2 className="text-[11px] font-semibold text-neutral-500 uppercase tracking-widest mb-1">外观与主题</h2>
+              <ul className="flex flex-col gap-1">
+                {APP_THEMES.map((theme) => (
+                  <li key={theme.id}>
+                    <button
+                      type="button"
+                      onClick={() => setThemeId(theme.id)}
+                      className="group flex items-center gap-3 w-full px-2 py-1.5 -ml-2 rounded text-[13px] text-neutral-400 hover:bg-white/[0.04] hover:text-neutral-100 transition-colors cursor-pointer"
+                    >
                       <span
-                        className="theme-preview-swatch"
-                        key={`${theme.id}-${swatch}`}
-                        style={{ background: swatch }}
+                        className={`w-2.5 h-2.5 rounded-full ${
+                          theme.id === themeId
+                            ? 'bg-accent shadow-[0_0_8px_rgba(var(--accent-rgb),0.5)]'
+                            : 'border border-neutral-600'
+                        }`}
                       />
-                    ))}
-                  </div>
-                  <div className="welcome-theme-meta">
-                    <span className="theme-preview-title">{theme.label}</span>
-                    {theme.id === themeId ? <span className="status-pill">当前主题</span> : null}
-                  </div>
-                  <p className="theme-preview-copy">{theme.description}</p>
-                </button>
-              ))}
-            </div>
-          </section>
+                      <span>颜色主题： {theme.label}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
         </div>
       </div>
     </div>

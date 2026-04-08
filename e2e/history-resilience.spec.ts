@@ -8,8 +8,7 @@ test('tableau tab stays rendered when history snapshot references drift out of b
     pageErrors.push(error.message);
   });
 
-  await page.goto('/');
-  await page.waitForLoadState('networkidle');
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
 
   await page.evaluate(async () => {
     const [{ useLayoutStore }, { useRunStore }, { useWorkspaceStore }] = await Promise.all([
@@ -56,7 +55,7 @@ test('tableau tab stays rendered when history snapshot references drift out of b
     });
   });
 
-  await expect(page.getByRole('tab', { name: '单纯形表', exact: true })).toBeVisible();
+  await expect(page.getByRole('tab', { name: '单纯形表', exact: true })).toBeVisible({ timeout: 10000 });
   await expect(page.getByText('暂无单纯形表', { exact: true })).toBeVisible();
   await expect(page.getByText('暂无步骤详情', { exact: true })).toBeVisible();
   expect(pageErrors).toEqual([]);
@@ -70,8 +69,7 @@ test('tableau workbench stays rendered when history contains an empty slot', asy
     pageErrors.push(error.message);
   });
 
-  await page.goto('/');
-  await page.waitForLoadState('networkidle');
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
 
   await page.evaluate(async () => {
     const [{ useLayoutStore }, { useRunStore }, { useWorkspaceStore }] = await Promise.all([
@@ -95,7 +93,7 @@ test('tableau workbench stays rendered when history contains an empty slot', asy
     });
   });
 
-  await expect(page.getByRole('tab', { name: '单纯形表', exact: true })).toBeVisible();
+  await expect(page.getByRole('tab', { name: '单纯形表', exact: true })).toBeVisible({ timeout: 10000 });
   await expect(page.getByText('暂无历史步骤', { exact: true })).toBeVisible();
   await expect(page.getByText('暂无步骤详情', { exact: true })).toBeVisible();
   await expect(page.getByText('暂无单纯形表', { exact: true })).toBeVisible();
