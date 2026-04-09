@@ -94,6 +94,31 @@ button {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
+.workbench-icon {
+  flex: 0 0 auto;
+  color: currentColor;
+}
+
+.workbench-icon-xs {
+  width: 12px;
+  height: 12px;
+}
+
+.workbench-icon-sm {
+  width: 14px;
+  height: 14px;
+}
+
+.workbench-icon-md {
+  width: 16px;
+  height: 16px;
+}
+
+.workbench-icon-empty {
+  width: 40px;
+  height: 40px;
+}
+
 #root {
   min-height: 100%;
 }
@@ -2229,6 +2254,13 @@ button {
 }
 
 .terminal-toolbar-count {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--stroke-default) 84%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--overlay-soft) 90%, transparent);
   color: var(--text-soft);
   font-size: 11px;
 }
@@ -2250,11 +2282,21 @@ button {
   grid-template-columns: 30px 10px minmax(0, 1fr);
   gap: 10px;
   align-items: start;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--overlay-soft) 78%, transparent);
 }
 
-.terminal-line-prefix,
-.terminal-line-bullet {
+.terminal-line-log:nth-child(even) {
+  background: color-mix(in srgb, var(--table-stripe) 80%, transparent);
+}
+
+.terminal-line-prefix {
   color: var(--text-soft);
+}
+
+.terminal-line-bullet {
+  color: color-mix(in srgb, var(--accent) 52%, var(--text-soft));
 }
 
 .terminal-line-copy {

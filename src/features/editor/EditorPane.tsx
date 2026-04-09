@@ -1,10 +1,10 @@
-import { FolderOpen, Play, X } from 'lucide-react';
 import { LayoutGroup, motion } from 'framer-motion';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { markStartupMetric } from '../../app/startupMetrics';
 import { useIdeCommands } from '../../app/useIdeCommands';
 import type { CenterView } from '../../stores/workspaceStore';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
+import { WorkbenchIcon } from '../shared/WorkbenchIcon';
 import { scheduleNonCriticalTask } from './editorLoadScheduler';
 import { preloadEditorRuntime } from './editorRuntimeWarmup';
 import { ArchitectureOverviewPage } from '../welcome/ArchitectureOverviewPage';
@@ -178,7 +178,7 @@ export function EditorChrome({
                       }}
                       type="button"
                     >
-                      <X size={12} />
+                      <WorkbenchIcon name="close" size="xs" />
                     </button>
                   ) : null}
                 </div>
@@ -198,7 +198,7 @@ export function EditorChrome({
                   title="打开本地模型"
                   type="button"
                 >
-                  <FolderOpen size={14} />
+                  <WorkbenchIcon name="openModel" size="sm" />
                 </button>
                 <button
                   aria-label="运行当前模型"
@@ -207,7 +207,7 @@ export function EditorChrome({
                   title="运行当前模型"
                   type="button"
                 >
-                  <Play size={14} fill="currentColor" />
+                  <WorkbenchIcon name="runModel" size="sm" />
                 </button>
               </div>
             </>

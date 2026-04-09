@@ -1,25 +1,25 @@
-import { CircleAlert, Table2, Terminal, type LucideIcon } from 'lucide-react';
+import type { WorkbenchIconName } from '../shared/WorkbenchIcon';
 
 export interface PanelTabDefinition {
   value: string;
   label: string;
-  icon: LucideIcon;
+  iconName: WorkbenchIconName;
 }
 
 export const bottomPanelTabs: PanelTabDefinition[] = [
   {
     value: 'problems',
     label: '问题',
-    icon: CircleAlert,
+    iconName: 'diagnostics',
   },
   {
     value: 'output',
     label: '输出',
-    icon: Terminal,
+    iconName: 'terminalOutput',
   },
   {
     value: 'tableau',
     label: '单纯形表',
-    icon: Table2,
+    iconName: 'tableau',
   },
 ];

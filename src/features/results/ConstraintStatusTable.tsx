@@ -1,10 +1,10 @@
 import * as Tooltip from '@radix-ui/react-tooltip';
-import { Info } from 'lucide-react';
 import type { SolverResult } from '../../domain/model/types';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { MathText } from '../math/MathText';
 import { MATH_NOTATION } from '../math/mathNotation';
 import { MathValue } from '../math/mathValue';
+import { WorkbenchIcon } from '../shared/WorkbenchIcon';
 import { MathSymbolLabel } from '../math/symbolMath';
 import { formatValue } from './formatResultSummary';
 
@@ -53,7 +53,7 @@ export function ConstraintStatusTable({ result }: ConstraintStatusTableProps) {
                       <Tooltip.Root>
                         <Tooltip.Trigger asChild>
                           <button className="metric-hint-trigger" title="影子价格说明" type="button">
-                            <Info size={12} />
+                            <WorkbenchIcon name="hint" size="xs" />
                           </button>
                         </Tooltip.Trigger>
                         <Tooltip.Portal>

@@ -1,4 +1,3 @@
-import { Logs } from 'lucide-react';
 import { useRunStore } from '../../stores/runStore';
 import { PanelEmptyState } from '../shared/PanelEmptyState';
 
@@ -11,7 +10,7 @@ export function RunLogPanel() {
         <PanelEmptyState
           compact
           description="运行模型后，这里会按时间顺序显示求解日志。"
-          icon={Logs}
+          iconName="terminalOutput"
           title="等待求解输出"
         />
       </div>

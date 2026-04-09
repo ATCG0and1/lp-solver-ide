@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { CircleAlert } from 'lucide-react';
 import type { ParseIssue } from '../../domain/model/types';
 import { useRunStore } from '../../stores/runStore';
 import { getProblemKey } from '../../stores/runStore';
@@ -85,7 +84,7 @@ export function ProblemsPanel() {
         <PanelEmptyState
           compact
           description="当前模型没有诊断问题。继续编辑或运行模型时，这里会自动更新。"
-          icon={CircleAlert}
+          iconName="diagnostics"
           title="未发现问题。"
         />
       </div>
@@ -119,7 +118,7 @@ export function ProblemsPanel() {
         <PanelEmptyState
           compact
           description="切换到其它筛选标签，或继续编辑以生成新的诊断。"
-          icon={CircleAlert}
+          iconName="diagnostics"
           title="当前筛选下未发现问题。"
         />
       ) : (

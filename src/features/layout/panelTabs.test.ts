@@ -11,7 +11,7 @@ describe('panelTabs', () => {
 
     bottomPanelTabs.forEach((tab) => {
       expect(tab.label.length).toBeGreaterThan(0);
-      expect(tab.icon).toBeTruthy();
+      expect(tab.iconName).toBeTruthy();
     });
   });
 });

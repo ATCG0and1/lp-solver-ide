@@ -1,15 +1,15 @@
 import * as ScrollArea from '@radix-ui/react-scroll-area';
 import * as Tabs from '@radix-ui/react-tabs';
 import clsx from 'clsx';
-import { LayoutDashboard, X } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import type { BottomPanelTab } from '../../domain/model/types';
-import { bottomPanelTabs } from '../layout/panelTabs';
-import { PanelEmptyState } from '../shared/PanelEmptyState';
-import { ProblemsPanel } from './ProblemsPanel';
-import { RunLogPanel } from './RunLogPanel';
 import { useLayoutStore } from '../../stores/layoutStore';
 import { useRunStore } from '../../stores/runStore';
+import { bottomPanelTabs } from '../layout/panelTabs';
+import { PanelEmptyState } from '../shared/PanelEmptyState';
+import { WorkbenchIcon } from '../shared/WorkbenchIcon';
+import { ProblemsPanel } from './ProblemsPanel';
+import { RunLogPanel } from './RunLogPanel';
 
 const LazySimplexWorkbench = lazy(async () => {
   const module = await import('../history/SimplexWorkbench');
@@ -73,7 +73,7 @@ export function BottomPanel() {
                   className={clsx('tab-trigger bottom-tab-trigger')}
                   value={tab.value}
                 >
-                  <tab.icon aria-hidden="true" className="tab-trigger-icon" size={14} />
+                  <WorkbenchIcon className="tab-trigger-icon" name={tab.iconName} size="sm" />
                   <span className="tab-trigger-label">{tab.label}</span>
                   <span className="tab-trigger-count mono">{tabCounts[tab.value as BottomPanelTab]}</span>
                 </Tabs.Trigger>
@@ -87,7 +87,7 @@ export function BottomPanel() {
                 title="关闭底部面板"
                 type="button"
               >
-                <X size={14} />
+                <WorkbenchIcon name="close" size="sm" />
               </button>
             </div>
           </div>
@@ -115,7 +115,7 @@ function PanelLoadingMessage({ message }: { message: string }) {
       <PanelEmptyState
         compact
         description={message}
-        icon={LayoutDashboard}
+        iconName="workspace"
         title="底部工作台"
       />
     </div>

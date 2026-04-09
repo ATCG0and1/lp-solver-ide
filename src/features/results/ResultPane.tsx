@@ -1,10 +1,10 @@
 import * as ScrollArea from '@radix-ui/react-scroll-area';
-import { FileOutput, LayoutDashboard, X } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import { useIdeCommands } from '../../app/useIdeCommands';
 import { useLayoutStore } from '../../stores/layoutStore';
 import { useRunStore } from '../../stores/runStore';
 import { PanelEmptyState } from '../shared/PanelEmptyState';
+import { WorkbenchIcon } from '../shared/WorkbenchIcon';
 import { getResultStatusLabel, getResultStatusTone } from './resultStatus';
 
 const LazyResultDetails = lazy(async () => {
@@ -40,7 +40,7 @@ export function ResultPane() {
             title={result ? '导出报告' : '暂无结果可导出'}
             type="button"
           >
-            <FileOutput size={14} />
+            <WorkbenchIcon name="exportReport" size="sm" />
           </button>
           <button
             aria-label="关闭结果面板"
@@ -49,7 +49,7 @@ export function ResultPane() {
             title="关闭结果面板"
             type="button"
           >
-            <X size={14} />
+            <WorkbenchIcon name="close" size="sm" />
           </button>
         </div>
       </header>
@@ -66,7 +66,7 @@ export function ResultPane() {
               <PanelEmptyState
                 compact
                 description="运行当前模型后，在这里查看目标值、变量解、影子价格与报告导出。"
-                icon={LayoutDashboard}
+                iconName="workspace"
                 title="等待求解结果"
               />
             )}
