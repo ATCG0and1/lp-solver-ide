@@ -32,7 +32,11 @@ export function ConstraintStatusTable({ result }: ConstraintStatusTableProps) {
   return (
     <section className="sidebar-section result-section">
       <div className="section-header">
-        <p className="section-label">约束</p>
+        <div>
+          <p className="section-label">约束</p>
+          <p className="result-section-copy">绑定、松弛/剩余与影子价格的敏感性快照。</p>
+        </div>
+        <span className="result-count-pill mono">{entries.length}</span>
       </div>
       {entries.length > 0 ? (
         <div className="result-table-shell">
@@ -69,7 +73,7 @@ export function ConstraintStatusTable({ result }: ConstraintStatusTableProps) {
             </thead>
             <tbody>
               {entries.map((entry) => (
-                <tr key={entry.label}>
+                <tr className={`result-row-status-${entry.status}`} key={entry.label}>
                   <td className="result-table-label">
                     <MathSymbolLabel className="symbol-math-label" label={entry.label} />
                   </td>

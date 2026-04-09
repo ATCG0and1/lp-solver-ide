@@ -3,76 +3,69 @@ import { useSettingsStore } from '../../stores/settingsStore';
 import { formatObjectiveValue } from './formatResultSummary';
 import { formatDurationMs } from './formatSolveInfo';
 import { MetricGlyph } from './MetricGlyph';
-
-function getStatusLabel(status: string) {
-  switch (status) {
-    case 'IDLE':
-      return '空闲';
-    case 'RUNNING':
-      return '求解中';
-    case 'OPTIMAL':
-      return '最优';
-    case 'INFEASIBLE':
-      return '不可行';
-    case 'UNBOUNDED':
-      return '无界';
-    case 'PARSE_ERROR':
-      return '解析错误';
-    case 'SOLVER_ERROR':
-      return '求解错误';
-    default:
-      return status;
-  }
-}
-
-function getStatusTone(status: string) {
-  switch (status) {
-    case 'OPTIMAL':
-      return 'is-success';
-    case 'RUNNING':
-      return 'is-running';
-    case 'PARSE_ERROR':
-    case 'SOLVER_ERROR':
-    case 'INFEASIBLE':
-    case 'UNBOUNDED':
-      return 'is-danger';
-    default:
-      return 'is-idle';
-  }
-}
+import { getResultStatusLabel, getResultStatusTone } from './resultStatus';
 
 export function ResultSummary({ result }: { result: SolverResult | null }) {
   const displayMode = useSettingsStore((state) => state.displayMode);
-  const statusLabel = getStatusLabel(result?.status ?? 'IDLE');
-  const statusTone = getStatusTone(result?.status ?? 'IDLE');
+  const statusLabel = getResultStatusLabel(result?.status);
+  const statusTone = getResultStatusTone(result?.status);
   const variableCount = result?.variableNames?.length ?? Object.keys(result?.solution ?? {}).length;
   const constraintCount =
     result?.constraintLabels?.length ?? result?.constraintSummaries?.length ?? 0;
   const totalTime = formatDurationMs(result?.solveInfo?.totalTimeMs);
   const iterationCount = result?.solveInfo?.iterationCount ?? 0;
+  const tableauCount = result?.solveInfo?.tableauCount ?? 0;
+  const solverName = result?.solveInfo?.solverName ?? '等待运行';
+  const methodName = result?.solveInfo?.methodName ?? '求解器待激活';
+  const objectiveDirection = result?.objectiveSense === 'min' ? 'MIN' : 'MAX';
+  const objectiveValue = formatObjectiveValue(result?.objectiveValue, displayMode);
 
   return (
     <section className="summary-section result-overview">
       <div className="section-header">
-        <p className="section-label">求解摘要</p>
+        <div>
+          <p className="section-label">求解摘要</p>
+          <p className="result-section-copy">目标值、模型规模与本次求解路线。</p>
+        </div>
         <span className={`status-pill ${statusTone}`}>{statusLabel}</span>
       </div>
       <div className="result-overview-grid">
-        <div className="result-metric-card result-metric-card-wide">
-          <span className="result-metric-head">
-            <MetricGlyph kind="model" />
-            <span className="result-metric-label">模型</span>
-          </span>
-          <span className="result-metric-value">{result?.modelName ?? '未命名模型'}</span>
-        </div>
+        <article className="result-metric-card result-metric-card-wide result-hero-card">
+          <div className="result-hero-head">
+            <span className="result-metric-head">
+              <MetricGlyph kind="model" />
+              <span className="result-metric-label">模型</span>
+            </span>
+            <span className="solver-method-pill">{solverName}</span>
+          </div>
+          <div className="result-hero-main">
+            <div className="result-hero-copy">
+              <span className="result-hero-kicker mono">{objectiveDirection}</span>
+              <span className="result-hero-value mono">{objectiveValue}</span>
+              <span className="result-metric-value">{result?.modelName ?? '未命名模型'}</span>
+            </div>
+            <div className="result-hero-meta">
+              <span className="result-hero-meta-item">
+                <MetricGlyph kind="method" />
+                {methodName}
+              </span>
+              <span className="result-hero-meta-item mono">
+                <MetricGlyph kind="time" />
+                {totalTime}
+              </span>
+              <span className="result-hero-meta-item mono">
+                <MetricGlyph kind="tableau" />
+                {tableauCount} 个快照
+              </span>
+            </div>
+          </div>
+        </article>
         <div className="result-metric-card">
           <span className="result-metric-head">
             <MetricGlyph kind="objective" />
             <span className="result-metric-label">目标值</span>
           </span>
-          <span className="result-metric-value mono">
-            {formatObjectiveValue(result?.objectiveValue, displayMode)}
-          </span>
+          <span className="result-metric-value mono">{objectiveValue}</span>
         </div>
         <div className="result-metric-card">
           <span className="result-metric-head">
@@ -101,6 +94,13 @@ export function ResultSummary({ result }: { result: SolverResult | null }) {
             <span className="result-metric-label">迭代次数</span>
           </span>
           <span className="result-metric-value mono">{iterationCount}</span>
+        </div>
+        <div className="result-metric-card">
+          <span className="result-metric-head">
+            <MetricGlyph kind="tableau" />
+            <span className="result-metric-label">表快照</span>
+          </span>
+          <span className="result-metric-value mono">{tableauCount}</span>
         </div>
       </div>
     </section>

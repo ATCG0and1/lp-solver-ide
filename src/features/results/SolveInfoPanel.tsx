@@ -102,18 +102,21 @@ export function SolveInfoPanel({ result }: SolveInfoPanelProps) {
   return (
     <section className="sidebar-section result-section">
       <div className="section-header">
-        <p className="section-label">求解信息</p>
+        <div>
+          <p className="section-label">求解信息</p>
+          <p className="result-section-copy">编译、求解与 tableau 尺度的运行剖面。</p>
+        </div>
         <span className="solver-method-pill">{info.solverName}</span>
       </div>
       <div className="solver-info-grid">
         {items.map((item) => (
-          <div className="solver-info-row" key={item.key}>
+          <article className="solver-info-row" key={item.key}>
             <span className="solver-info-key">
               <MetricGlyph kind={item.icon} />
               {item.label}
             </span>
             <span className={`solver-info-value ${item.mono ? 'mono' : ''}`.trim()}>{item.value}</span>
-          </div>
+          </article>
         ))}
       </div>
     </section>

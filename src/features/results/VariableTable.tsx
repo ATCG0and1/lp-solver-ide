@@ -31,8 +31,14 @@ export function VariableTable({ result }: VariableTableProps) {
   return (
     <section className="sidebar-section result-section">
       <div className="section-header">
-        <p className="section-label">变量</p>
+        <div>
+          <p className="section-label">变量</p>
+          <p className="result-section-copy">决策变量取值与检验数，默认折叠零值列。</p>
+        </div>
         <div className="result-section-tools">
+          <span className="result-count-pill mono">
+            {entries.length}/{variableNames.length}
+          </span>
           <button className="ghost-button ghost-button-inline result-toggle-button" onClick={toggleShowAllVariables} type="button">
             {showAllVariables ? '隐藏零值' : '显示全部'}
           </button>
@@ -88,7 +94,10 @@ export function VariableTable({ result }: VariableTableProps) {
             </thead>
             <tbody>
               {entries.map(({ variableName, value, reducedCost }) => (
-                <tr key={variableName}>
+                <tr
+                  className={new Fraction(value).compare(0) !== 0 ? 'result-row-emphasis' : ''}
+                  key={variableName}
+                >
                   <td className="result-table-label">
                     <MathSymbolLabel className="symbol-math-label" label={variableName} />
                   </td>

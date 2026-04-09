@@ -20,12 +20,19 @@ export function RunLogPanel() {
 
   return (
     <div className="panel-body panel-body-compact terminal-panel">
-      {runLogs.map((logLine, index) => (
-        <div key={`${logLine}-${index}`} className="terminal-line terminal-line-log">
-          <span className="terminal-line-prefix">{String(index + 1).padStart(2, '0')}</span>
-          {logLine}
-        </div>
-      ))}
+      <div className="terminal-toolbar">
+        <span className="problem-summary">求解输出流</span>
+        <span className="terminal-toolbar-count mono">{runLogs.length} 行</span>
+      </div>
+      <div className="terminal-shell">
+        {runLogs.map((logLine, index) => (
+          <div key={`${logLine}-${index}`} className="terminal-line terminal-line-log">
+            <span className="terminal-line-prefix">{String(index + 1).padStart(2, '0')}</span>
+            <span className="terminal-line-bullet">&gt;</span>
+            <span className="terminal-line-copy">{logLine}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

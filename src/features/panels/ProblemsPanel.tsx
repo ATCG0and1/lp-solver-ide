@@ -56,6 +56,14 @@ function filterProblems(problems: ParseIssue[], filterKey: ProblemFilterKey) {
   return problems.filter((problem) => getProblemSourceKey(problem) === filterKey);
 }
 
+function getProblemSeverity(problem: ParseIssue) {
+  return problem.severity ?? 'error';
+}
+
+function getProblemSeverityLabel(problem: ParseIssue) {
+  return getProblemSeverity(problem) === 'warning' ? '警告' : '错误';
+}
+
 export function ProblemsPanel() {
   const problems = useRunStore((state) => state.problems);
   const selectedProblemKey = useRunStore((state) => state.selectedProblemKey);
@@ -66,6 +74,10 @@ export function ProblemsPanel() {
     () => filterProblems(problems, activeFilter),
     [activeFilter, problems],
   );
+  const problemSummary =
+    activeFilter === 'all' || visibleProblems.length === problems.length
+      ? `共 ${problems.length} 项`
+      : `显示 ${visibleProblems.length}/${problems.length} 项`;
 
   if (problems.length === 0) {
     return (
@@ -82,7 +94,11 @@ export function ProblemsPanel() {
 
   return (
     <div className="panel-body panel-body-compact">
-      <div className="problem-toolbar">
+        <div className="problem-toolbar">
+          <div className="problem-toolbar-copy">
+            <span className="problem-summary mono">{problemSummary}</span>
+            <p className="bottom-panel-copy">按来源筛选问题，并从列表直接定位到源码行列。</p>
+          </div>
         <div aria-label="问题来源筛选" className="problem-filter-list" role="toolbar">
           {filterItems.map((item) => (
             <button
@@ -92,11 +108,11 @@ export function ProblemsPanel() {
               onClick={() => setActiveFilter(item.key)}
               type="button"
             >
-              {item.label} {item.count}
+              <span>{item.label}</span>
+              <span className="problem-filter-count mono">{item.count}</span>
             </button>
           ))}
         </div>
-        <span className="problem-summary">共 {problems.length} 项</span>
       </div>
 
       {visibleProblems.length === 0 ? (
@@ -107,23 +123,35 @@ export function ProblemsPanel() {
           title="当前筛选下未发现问题。"
         />
       ) : (
-        visibleProblems.map((problem, index) => (
-          <button
-            key={`${problem.line}-${problem.column ?? 0}-${index}`}
-            className={`problem-item ${
-              selectedProblemKey === getProblemKey(problem) ? 'is-selected' : ''
-            }`}
-            onClick={() => focusProblem(problem)}
-            type="button"
-          >
-            <strong>
-              第 {problem.line} 行
-              {typeof problem.column === 'number' ? `，第 ${problem.column} 列` : ''}
-            </strong>
-            <span className="problem-item-source">{getProblemSourceLabel(problem)}</span>
-            <span>{problem.message}</span>
-          </button>
-        ))
+        <div className="problem-stack">
+          {visibleProblems.map((problem, index) => (
+            <button
+              key={`${problem.line}-${problem.column ?? 0}-${index}`}
+              className={`problem-item ui-pressable ${
+                selectedProblemKey === getProblemKey(problem) ? 'is-selected' : ''
+              }`}
+              onClick={() => focusProblem(problem)}
+              type="button"
+            >
+              <div className="problem-item-head">
+                <div className="problem-item-badges">
+                  <span className={`problem-severity problem-severity-${getProblemSeverity(problem)}`}>
+                    {getProblemSeverityLabel(problem)}
+                  </span>
+                  <span className="problem-source-badge">{getProblemSourceLabel(problem)}</span>
+                </div>
+                <span className="problem-location mono">
+                  L{problem.line}:{problem.column ?? 1}
+                </span>
+              </div>
+              <strong className="problem-item-title">
+                第 {problem.line} 行
+                {typeof problem.column === 'number' ? `，第 ${problem.column} 列` : ''}
+              </strong>
+              <span className="problem-message">{problem.message}</span>
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );
