@@ -12,12 +12,9 @@ import { useWorkspaceStore } from '../stores/workspaceStore';
 import { scheduleNonCriticalTask } from '../features/editor/editorLoadScheduler';
 import { bottomPanelTabs } from '../features/layout/panelTabs';
 import { PanelEmptyState } from '../features/shared/PanelEmptyState';
-import { QuantumCosmos } from '../features/themes/QuantumCosmos';
 import { CrimsonMatrix } from '../features/themes/CrimsonMatrix';
 import { EtherealSnow } from '../features/themes/EtherealSnow';
 import { useSettingsStore } from '../stores/settingsStore';
-import { usePointerGlow } from '../features/themes/usePointerGlow';
-import { BorderGlow } from '../features/themes/BorderGlow';
 
 const LazyResultPane = lazy(async () => {
   const module = await import('../features/results/ResultPane');
@@ -31,7 +28,6 @@ const LazyBottomPanel = lazy(async () => {
 
 export function AppShell() {
   const themeId = useSettingsStore((state: any) => state.themeId);
-  usePointerGlow();
   const centerView = useWorkspaceStore((state) => state.centerView);
   const isResultPaneVisible = useLayoutStore((state) => state.isResultPaneVisible);
   const isBottomPaneVisible = useLayoutStore((state) => state.isBottomPaneVisible);
@@ -39,12 +35,6 @@ export function AppShell() {
   const problems = useRunStore((state) => state.problems);
   const runLogs = useRunStore((state) => state.runLogs);
   const solveStatus = useRunStore((state) => state.solveStatus);
-  const quantumCosmosState =
-    solveStatus === 'RUNNING'
-      ? 'solving'
-      : solveStatus === 'OPTIMAL'
-        ? 'success'
-        : 'idle';
   const [shouldLoadResultPane, setShouldLoadResultPane] = useState(false);
   const [shouldLoadBottomPanel, setShouldLoadBottomPanel] = useState(false);
   const shellSettledRef = useRef(false);
@@ -100,7 +90,6 @@ export function AppShell() {
 
   return (
     <div className="app-shell text-sm">
-      {themeId === 'quantum-prism' && <QuantumCosmos activeState={quantumCosmosState} />}
       {themeId === 'crimson-matrix' && <CrimsonMatrix />}
       {themeId === 'aether-aurora' && <EtherealSnow />}
       <MenuBar />
@@ -118,7 +107,7 @@ export function AppShell() {
             <Panel defaultSize={27} minSize={18} className="workspace-main border-t border-panel-border">
               {shouldLoadBottomPanel ? (
                 <Suspense fallback={<PanelLoadingFrame message="正在加载底部面板..." />}>
-                  <BorderGlow><LazyBottomPanel /></BorderGlow>
+                  <LazyBottomPanel />
                 </Suspense>
               ) : (
                 <BottomPanelPlaceholder
@@ -166,13 +155,13 @@ function WorkbenchMain({
   return (
     <Group className="h-full w-full" orientation="horizontal">
       <Panel defaultSize={72} minSize={36} className="workspace-main">
-        <BorderGlow><EditorPane /></BorderGlow>
+        <EditorPane />
       </Panel>
       <Separator className="resize-handle resize-handle-col" />
       <Panel defaultSize={28} minSize={18} className="workspace-main border-l border-panel-border">
         {shouldLoadResultPane ? (
           <Suspense fallback={<PanelLoadingFrame message="正在加载结果面板..." />}>
-            <BorderGlow><LazyResultPane /></BorderGlow>
+            <LazyResultPane />
           </Suspense>
         ) : (
           <ResultPanePlaceholder

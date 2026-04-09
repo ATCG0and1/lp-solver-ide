@@ -1,4 +1,4 @@
-export type AppThemeId = 'zed-midnight' | 'vercel-geist' | 'rose-pine' | 'quantum-prism' | 'crimson-matrix' | 'aether-aurora';
+export type AppThemeId = 'zed-midnight' | 'vercel-geist' | 'rose-pine' | 'crimson-matrix' | 'aether-aurora';
 
 export const DEFAULT_APP_THEME_ID: AppThemeId = 'zed-midnight';
 export const APP_THEME_STORAGE_KEY = 'lp-solver-ide.theme';
@@ -214,75 +214,10 @@ function createThemeDefinition({
   };
 }
 
-const zedMidnightTokens: any = {
-  ... 
-{
-      colorScheme: 'dark',
-      uiFont: UI_FONT_STACK,
-      monoFont: MONO_FONT_STACK,
-      appBg: '#050608',
-      activityBg: '#07090d',
-      editorBg: '#050608',
-      panelBg: '#0D1015',
-      panelBg2: '#121722',
-      panelBg3: '#090c11',
-      menuBg: '#08090d',
-      menuContentBg: '#10141c',
-      editorChromeBg: '#090b10',
-      editorTabBg: '#0b0e14',
-      editorTabHoverBg: '#111722',
-      editorTabActiveBg: '#050608',
-      statusBg: '#0a1320',
-      statusText: '#E2E8F0',
-      panelBorder: 'rgba(255, 255, 255, 0.04)',
-      panelBorderStrong: 'rgba(255, 255, 255, 0.09)',
-      textMain: '#E2E8F0',
-      textMuted: '#64748B',
-      textSoft: '#94A3B8',
-      accent: '#3B82F6',
-      accentHover: '#60A5FA',
-      accentSoft: 'rgba(59, 130, 246, 0.16)',
-      run: '#34D399',
-      surfaceCard: '#0E131B',
-      surfaceInput: '#090c12',
-      surfaceSoft: '#080b11',
-      tooltipBg: '#101620',
-      tableHeaderBg: '#111722',
-      overlayTint: 'rgba(255, 255, 255, 0.012)',
-      overlayWeak: 'rgba(255, 255, 255, 0.026)',
-      overlaySoft: 'rgba(255, 255, 255, 0.04)',
-      overlayStrong: 'rgba(255, 255, 255, 0.07)',
-      overlayStronger: 'rgba(255, 255, 255, 0.11)',
-      menuActiveBg: 'rgba(59, 130, 246, 0.18)',
-      scrollbarThumb: 'rgba(255, 255, 255, 0.05)',
-      scrollbarThumbHover: 'rgba(255, 255, 255, 0.2)',
-      tableStripe: 'rgba(255, 255, 255, 0.018)',
-      tableauMetaBg: '#0c1017',
-      tableauSummaryBg: '#091019',
-      successBorder: 'rgba(52, 211, 153, 0.34)',
-      successBg: 'rgba(52, 211, 153, 0.12)',
-      successText: '#D1FAE5',
-      warningBorder: 'rgba(245, 158, 11, 0.34)',
-      warningBg: 'rgba(245, 158, 11, 0.12)',
-      warningText: '#FDE7C3',
-      dangerBorder: 'rgba(248, 113, 113, 0.34)',
-      dangerBg: 'rgba(248, 113, 113, 0.12)',
-      dangerText: '#FEE2E2',
-      elevatedShadow: '0 20px 60px rgba(0, 0, 0, 0.55)',
-      selection: 'rgba(59, 130, 246, 0.24)',
-      inactiveSelection: 'rgba(15, 23, 42, 0.55)',
-      number: '#F59E0B',
-      typeIdentifier: '#22D3EE',
-    }
-, accentHover: '#5c6370' };
-
-
-const quantumPrismTokens: SemanticTokens = { colorScheme: 'dark', uiFont: UI_FONT_STACK, monoFont: MONO_FONT_STACK, appBg: '#030014', activityBg: '#05001a', editorBg: '#030014', panelBg: '#08002b', panelBg2: '#0d003b', panelBg3: '#0f004b', menuBg: '#05001a', menuContentBg: '#0a002b', editorChromeBg: '#05001a', editorTabBg: '#08002b', editorTabHoverBg: '#0d003b', editorTabActiveBg: '#030014', statusBg: '#05001a', statusText: '#0ff', panelBorder: 'rgba(0, 255, 255, 0.2)', panelBorderStrong: 'rgba(0, 255, 255, 0.4)', textMain: '#e0ffff', textMuted: '#0aaaaa', textSoft: '#077777', accent: '#00ffff', accentHover: '#88ffff', accentSoft: 'rgba(0, 255, 255, 0.15)', run: '#ff00ff', surfaceCard: '#08002b', surfaceInput: '#030014', surfaceSoft: '#05001a', tooltipBg: '#0a002b', tableHeaderBg: '#08002b', overlayTint: 'rgba(0, 255, 255, 0.05)', overlayWeak: 'rgba(0, 255, 255, 0.1)', overlaySoft: 'rgba(0, 255, 255, 0.2)', overlayStrong: 'rgba(0, 255, 255, 0.3)', overlayStronger: 'rgba(0, 255, 255, 0.4)', menuActiveBg: 'rgba(0, 255, 255, 0.2)', scrollbarThumb: 'rgba(0, 255, 255, 0.3)', scrollbarThumbHover: 'rgba(0, 255, 255, 0.6)', tableStripe: 'rgba(0, 255, 255, 0.05)', tableauMetaBg: '#05001a', tableauSummaryBg: '#030014', successBorder: 'rgba(0, 255, 0, 0.5)', successBg: 'rgba(0, 255, 0, 0.1)', successText: '#00ff00', warningBorder: 'rgba(255, 255, 0, 0.5)', warningBg: 'rgba(255, 255, 0, 0.1)', warningText: '#ffff00', dangerBorder: 'rgba(255, 0, 0, 0.5)', dangerBg: 'rgba(255, 0, 0, 0.1)', dangerText: '#ff0000', elevatedShadow: '0 0 30px rgba(0, 255, 255, 0.4)', selection: 'rgba(0, 255, 255, 0.3)', inactiveSelection: 'rgba(0, 255, 255, 0.1)', number: '#ff00ff', typeIdentifier: '#00ffff' };
 const crimsonMatrixTokens: SemanticTokens = { colorScheme: 'dark', uiFont: UI_FONT_STACK, monoFont: MONO_FONT_STACK, appBg: '#050000', activityBg: '#080000', editorBg: '#050000', panelBg: '#0a0000', panelBg2: '#120000', panelBg3: '#180000', menuBg: '#080000', menuContentBg: '#100000', editorChromeBg: '#0a0000', editorTabBg: '#0d0000', editorTabHoverBg: '#150000', editorTabActiveBg: '#050000', statusBg: '#080000', statusText: '#ff0033', panelBorder: 'rgba(255, 0, 0, 0.2)', panelBorderStrong: 'rgba(255, 0, 0, 0.4)', textMain: '#ffccd5', textMuted: '#cc0029', textSoft: '#80001a', accent: '#ff0033', accentHover: '#ff4d6a', accentSoft: 'rgba(255, 0, 0, 0.15)', run: '#ff3300', surfaceCard: '#0d0000', surfaceInput: '#050000', surfaceSoft: '#0a0000', tooltipBg: '#120000', tableHeaderBg: '#0d0000', overlayTint: 'rgba(255, 0, 0, 0.05)', overlayWeak: 'rgba(255, 0, 0, 0.1)', overlaySoft: 'rgba(255, 0, 0, 0.2)', overlayStrong: 'rgba(255, 0, 0, 0.3)', overlayStronger: 'rgba(255, 0, 0, 0.4)', menuActiveBg: 'rgba(255, 0, 0, 0.2)', scrollbarThumb: 'rgba(255, 0, 0, 0.3)', scrollbarThumbHover: 'rgba(255, 0, 0, 0.6)', tableStripe: 'rgba(255, 0, 0, 0.05)', tableauMetaBg: '#0a0000', tableauSummaryBg: '#050000', successBorder: 'rgba(0, 255, 128, 0.4)', successBg: 'rgba(0, 255, 128, 0.1)', successText: '#00ff80', warningBorder: 'rgba(255, 153, 0, 0.4)', warningBg: 'rgba(255, 153, 0, 0.1)', warningText: '#ff9900', dangerBorder: 'rgba(255, 0, 0, 0.6)', dangerBg: 'rgba(255, 0, 0, 0.2)', dangerText: '#ff0000', elevatedShadow: '0 0 30px rgba(255, 0, 0, 0.4)', selection: 'rgba(255, 0, 0, 0.3)', inactiveSelection: 'rgba(255, 0, 0, 0.1)', number: '#cc0029', typeIdentifier: '#ff0033' };
 const aetherAuroraTokens: SemanticTokens = { colorScheme: 'light', uiFont: UI_FONT_STACK, monoFont: MONO_FONT_STACK, appBg: 'rgba(255, 255, 255, 0.6)', activityBg: 'rgba(240, 245, 255, 0.6)', editorBg: 'rgba(255, 255, 255, 0.4)', panelBg: 'rgba(255, 255, 255, 0.6)', panelBg2: 'rgba(245, 248, 255, 0.6)', panelBg3: 'rgba(235, 240, 255, 0.6)', menuBg: 'rgba(255, 255, 255, 0.5)', menuContentBg: 'rgba(250, 252, 255, 0.8)', editorChromeBg: 'rgba(245, 248, 255, 0.7)', editorTabBg: 'rgba(240, 245, 255, 0.5)', editorTabHoverBg: 'rgba(255, 255, 255, 0.9)', editorTabActiveBg: 'rgba(255, 255, 255, 0.8)', statusBg: 'rgba(240, 245, 255, 0.7)', statusText: '#1e3a8a', panelBorder: 'rgba(255, 255, 255, 0.4)', panelBorderStrong: 'rgba(255, 255, 255, 0.6)', textMain: '#1e293b', textMuted: '#64748b', textSoft: '#94a3b8', accent: '#3b82f6', accentHover: '#60a5fa', accentSoft: 'rgba(59, 130, 246, 0.2)', run: '#10b981', surfaceCard: 'rgba(255, 255, 255, 0.7)', surfaceInput: 'rgba(255, 255, 255, 0.5)', surfaceSoft: 'rgba(248, 250, 255, 0.6)', tooltipBg: 'rgba(255, 255, 255, 0.9)', tableHeaderBg: 'rgba(245, 248, 255, 0.7)', overlayTint: 'rgba(255, 255, 255, 0.5)', overlayWeak: 'rgba(255, 255, 255, 0.6)', overlaySoft: 'rgba(255, 255, 255, 0.7)', overlayStrong: 'rgba(255, 255, 255, 0.8)', overlayStronger: 'rgba(255, 255, 255, 0.9)', menuActiveBg: 'rgba(59, 130, 246, 0.1)', scrollbarThumb: 'rgba(148, 163, 184, 0.3)', scrollbarThumbHover: 'rgba(148, 163, 184, 0.6)', tableStripe: 'rgba(59, 130, 246, 0.05)', tableauMetaBg: 'rgba(245, 248, 255, 0.6)', tableauSummaryBg: 'rgba(255, 255, 255, 0.6)', successBorder: 'rgba(16, 185, 129, 0.4)', successBg: 'rgba(16, 185, 129, 0.1)', successText: '#047857', warningBorder: 'rgba(245, 158, 11, 0.4)', warningBg: 'rgba(245, 158, 11, 0.1)', warningText: '#b45309', dangerBorder: 'rgba(239, 68, 68, 0.4)', dangerBg: 'rgba(239, 68, 68, 0.1)', dangerText: '#b91c1c', elevatedShadow: '0 8px 32px rgba(148, 163, 184, 0.2)', selection: 'rgba(59, 130, 246, 0.2)', inactiveSelection: 'rgba(59, 130, 246, 0.1)', number: '#f59e0b', typeIdentifier: '#06b6d4' };
 
 export const APP_THEMES: AppThemeDefinition[] = [
-  createThemeDefinition({ id: 'quantum-prism', label: 'God Tier: Quantum Prism', description: 'Holographic cybernetics.', previewSwatches: ['#030014', '#0ff', '#f0f'], tokens: quantumPrismTokens }),
   createThemeDefinition({ id: 'crimson-matrix', label: 'God Tier: Crimson Matrix', description: 'Deep hacker aesthetics.', previewSwatches: ['#050000', '#f03', '#c02'], tokens: crimsonMatrixTokens }),
   createThemeDefinition({ id: 'aether-aurora', label: 'God Tier: Aether Aurora', description: 'Ethereal glass morphism.', previewSwatches: ['#fff', '#3b82f6', '#10b981'], tokens: aetherAuroraTokens }),
 
@@ -443,7 +378,7 @@ export const APP_THEMES: AppThemeDefinition[] = [
       textMuted: '#908CAA',
       textSoft: '#B4B0CC',
       accent: '#C4A7E7',
-      accentHover: '#EOD4F5',
+      accentHover: '#E0D4F5',
       accentSoft: 'rgba(196, 167, 231, 0.18)',
       run: '#9CCFD8',
       surfaceCard: '#211F32',

@@ -16,15 +16,15 @@ async function waitForEditor(page: Page) {
     .toBe(true);
 }
 
-test('quantum-prism theme still allows clicking insert complete example', async ({ page }) => {
+test('non-default theme still allows clicking insert complete example', async ({ page }) => {
   await page.addInitScript(() => {
-    window.localStorage.setItem('lp-solver-ide.theme', 'quantum-prism');
+    window.localStorage.setItem('lp-solver-ide.theme', 'crimson-matrix');
   });
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
 
   await page
-    .getByRole('button', { name: '注入测试案例 (生产计划)', exact: true })
+    .getByRole('button', { name: '注入测试案例', exact: false })
     .click({ timeout: 4000 });
 
   await waitForEditor(page);

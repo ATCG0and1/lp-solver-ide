@@ -8,9 +8,8 @@ import {
 } from './themeCatalog';
 
 describe('themeCatalog', () => {
-  it('ships flagship plus god-tier workbench themes', () => {
+  it('ships the active workbench theme registry without deprecated quantum entries', () => {
     expect(APP_THEMES.map((theme) => theme.id)).toEqual([
-      'quantum-prism',
       'crimson-matrix',
       'aether-aurora',
       'zed-midnight',
@@ -32,5 +31,6 @@ describe('themeCatalog', () => {
   it('resolves legacy theme ids to the new flagship registry', () => {
     expect(resolveAppThemeId('pitch-black')).toBe('zed-midnight');
     expect(resolveAppThemeId('minimal-light')).toBe('vercel-geist');
+    expect(resolveAppThemeId('quantum-prism')).toBeNull();
   });
 });
