@@ -1784,287 +1784,631 @@ button {
 }
 
 
-/* Quantum Prism God-Tier Overrides */
-[data-app-theme="quantum-prism"] {
-  --glass-filter: blur(24px);
-  --pointer-energy: 0;
-  --pointer-depth: 0;
-  --pointer-glow-radius: 300px;
+.welcome-panel-copy {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.7;
 }
 
-[data-app-theme="quantum-prism"] body {
-  background-color: transparent !important;
+.doc-page {
+  height: 100%;
+  overflow-y: auto;
+  background: var(--app-bg);
+  color: var(--text-main);
 }
 
-[data-app-theme="quantum-prism"] .panel-frame,
-[data-app-theme="quantum-prism"] .panel-frame-editor,
-[data-app-theme="quantum-prism"] .result-pane-shell,
-[data-app-theme="quantum-prism"] .bottom-panel-shell {
-  background: var(--panel-bg);
+.doc-page-shell {
+  display: grid;
+  gap: 24px;
+  width: min(1180px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 28px 0 48px;
 }
 
-
-/* === God-Tier Monaco Typographical Magic === */
-
-/* 1. Keyword Magic Gradient */
-@keyframes fluid-gradient {
-  0% { background-position: 0% 50%; filter: hue-rotate(0deg); }
-  50% { background-position: 100% 50%; filter: hue-rotate(45deg); drop-shadow: 0 0 4px rgba(139, 92, 246, 0.4); }
-  100% { background-position: 0% 50%; filter: hue-rotate(0deg); }
+.doc-page-hero,
+.doc-section,
+.syntax-reference-card,
+.welcome-highlight-card {
+  border: 1px solid var(--panel-border);
+  border-radius: 18px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--overlay-tint) 88%, transparent), transparent 48%),
+    color-mix(in srgb, var(--surface-card) 92%, transparent);
+  box-shadow: inset 0 1px 0 var(--overlay-tint);
 }
 
-@keyframes quantum-spectrum-drift {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
+.doc-page-hero {
+  display: grid;
+  gap: 24px;
+  padding: 26px 28px;
 }
 
-@keyframes quantum-edge-breath {
-  0%,
-  100% {
-    opacity: 0.32;
-  }
-  50% {
-    opacity: 0.7;
-  }
+.doc-page-hero-copy {
+  display: grid;
+  gap: 10px;
 }
 
-[data-app-theme="quantum-prism"] .mtk-keyword,
-[data-app-theme="quantum-prism"] .mtk6,  /* Often mapped to keywords in Monaco VS-Dark */
-[data-app-theme="quantum-prism"] span[class*="mtk"].mtk-keyword {
-  background: linear-gradient(90deg, #8b5cf6, #3b82f6, #ec4899, #8b5cf6);
-  background-size: 300% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent !important;
-  animation: fluid-gradient 4s ease infinite;
+.doc-page-kicker,
+.doc-section-kicker,
+.syntax-reference-card-eyebrow {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 11px;
   font-weight: 700;
-  text-shadow: none !important; /* Text shadow disables standard webkit clip text sometimes */
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
-/* 2. Fluid Spark Cursor */
-@keyframes spark-cursor-pulse {
-  0% { opacity: 0.8; box-shadow: 0 0 5px #ec4899, 0 0 10px #ec4899; transform: scaleY(1); }
-  50% { opacity: 1; box-shadow: 0 0 15px #ec4899, 0 0 25px #0ea5e9, 0 0 40px #ec4899; transform: scaleY(1.1); }
-  100% { opacity: 0.8; box-shadow: 0 0 5px #ec4899, 0 0 10px #ec4899; transform: scaleY(1); }
+.doc-page-title,
+.doc-section-title {
+  margin: 0;
+  color: var(--text-main);
+  letter-spacing: -0.02em;
 }
 
-[data-app-theme="quantum-prism"] .monaco-editor .cursor {
-  background: #ec4899 !important;
-  border-color: #ec4899 !important;
-  width: 2px !important;
-  border-radius: 2px;
-  animation: spark-cursor-pulse 1.2s infinite cubic-bezier(0.25, 0.1, 0.25, 1) !important;
-  transition: top 80ms cubic-bezier(0.175, 0.885, 0.32, 1), left 80ms cubic-bezier(0.175, 0.885, 0.32, 1);
-  mix-blend-mode: screen;
+.doc-page-title {
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 600;
+  line-height: 1.06;
 }
 
-[data-app-theme="quantum-prism"] .monaco-editor .cursor::after {
-  content: '';
-  position: absolute;
-  inset: -2px -6px;
-  border-radius: 999px;
-  background: radial-gradient(circle at center, rgba(236, 72, 153, 0.45) 0%, transparent 75%);
-  transform: scaleX(0.82);
-  opacity: calc(0.2 + var(--pointer-energy, 0) * 0.35);
-  pointer-events: none;
-  animation: spark-cursor-pulse 1.2s infinite ease-in-out;
+.doc-page-summary,
+.doc-section-summary {
+  margin: 0;
+  max-width: 860px;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.75;
 }
 
-[data-app-theme="quantum-prism"] .monaco-editor .cursor-layer {
-  filter: drop-shadow(0 0 8px #0ea5e9);
+.doc-section {
+  display: grid;
+  gap: 20px;
+  padding: 22px 24px;
 }
 
-[data-app-theme="quantum-prism"] .monaco-editor .selected-text {
-  background: linear-gradient(90deg, rgba(139, 92, 246, 0.24), rgba(14, 165, 233, 0.2)) !important;
-  border-radius: 3px;
+.doc-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
 }
 
-[data-app-theme="quantum-prism"] .monaco-editor .view-overlays .current-line {
-  border-color: color-mix(in srgb, var(--accent) 28%, transparent) !important;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 14%, transparent);
+.doc-section-title {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.12;
 }
 
-/* 3. Breathing Gutters (Active Line Number) */
-@keyframes gutter-breathe {
-  0%, 100% { 
-    color: #e2e8f0; 
-    text-shadow: 0 0 5px transparent;
-    transform: scale(1);
-  }
-  50% { 
-    color: #ffffff; 
-    text-shadow: 0 0 12px #38bdf8, 0 0 20px #8b5cf6; 
-    transform: scale(1.1);
-  }
+.doc-action-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
-[data-app-theme="quantum-prism"] .monaco-editor .line-numbers.active-line-number {
-  color: #ffffff !important;
-  animation: gutter-breathe 2s ease-in-out infinite;
-  font-weight: 800;
-}
-
-/* Type Identifier gentle glow */
-[data-app-theme="quantum-prism"] span[class*="mtk"].mtk4 /* usually types/identifiers */ {
-  text-shadow: 0 0 8px rgba(14, 165, 233, 0.4);
-}
-
-[data-app-theme="quantum-prism"] .icon-button,
-[data-app-theme="quantum-prism"] .ghost-button,
-[data-app-theme="quantum-prism"] .run-button,
-[data-app-theme="quantum-prism"] .editor-tab,
-[data-app-theme="quantum-prism"] .activity-button,
-[data-app-theme="quantum-prism"] .tab-trigger {
+.doc-action-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  background: var(--surface-soft);
+  color: var(--text-main);
+  cursor: pointer;
   transition:
-    transform 150ms ease,
-    box-shadow 220ms ease,
-    background-color 180ms ease,
-    color 180ms ease,
-    border-color 180ms ease;
+    border-color 160ms ease,
+    background-color 160ms ease,
+    transform 160ms ease,
+    color 160ms ease;
 }
 
-[data-app-theme="quantum-prism"] .icon-button:hover,
-[data-app-theme="quantum-prism"] .ghost-button:hover,
-[data-app-theme="quantum-prism"] .run-button:hover,
-[data-app-theme="quantum-prism"] .tab-trigger:hover,
-[data-app-theme="quantum-prism"] .activity-button:hover {
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 14%, transparent);
+.doc-action-button:hover {
+  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+  background: color-mix(in srgb, var(--surface-soft) 72%, var(--accent-soft));
 }
 
-[data-app-theme="quantum-prism"] .icon-button:active,
-[data-app-theme="quantum-prism"] .ghost-button:active,
-[data-app-theme="quantum-prism"] .run-button:active,
-[data-app-theme="quantum-prism"] .tab-trigger:active,
-[data-app-theme="quantum-prism"] .activity-button:active {
-  transform: translateY(0.5px) scale(0.985);
+.doc-action-button:active {
+  transform: translateY(1px);
 }
 
-[data-app-theme="quantum-prism"] .editor-tab::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(
-    160px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
-    color-mix(in srgb, var(--accent) 22%, transparent),
-    transparent 72%
-  );
-  opacity: 0;
-  pointer-events: none;
-  z-index: 0;
-  transition: opacity 180ms ease;
+.doc-action-button-primary {
+  border-color: color-mix(in srgb, var(--accent) 42%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 84%, var(--surface-soft));
 }
 
-[data-app-theme="quantum-prism"] .editor-tab-shell:hover .editor-tab::before,
-[data-app-theme="quantum-prism"] .editor-tab.is-active::before {
-  opacity: calc(0.2 + var(--pointer-energy, 0) * 0.35);
+.doc-action-icon {
+  flex: 0 0 auto;
+  color: var(--accent);
 }
 
-
-/* === God-Tier Edge Flashlight Magic === */
-
-[data-app-theme="quantum-prism"] .holographic-edge-layer {
-  /* Creates a brilliant pseudo-border that stays hidden until we mask it */
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px; /* the thickness of our holographic border */
-  background: linear-gradient(135deg, rgba(14, 165, 233, 0), rgba(236, 72, 153, 0.84), rgba(16, 185, 129, 0.8), rgba(14, 165, 233, 0));
-  background-size: 220% 220%;
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-          mask-composite: exclude;
-  pointer-events: none;
-  filter: saturate(calc(1 + var(--pointer-energy, 0) * 0.55));
-  animation: quantum-spectrum-drift 10s linear infinite, quantum-edge-breath 3.6s ease-in-out infinite;
-  
-  /* Use the cursor variables injected by usePointerGlow */
-  /* We use a radial gradient as an additional mask wrapper via ::before */
+.welcome-page-shell {
+  gap: 22px;
 }
 
-[data-app-theme="quantum-prism"] .holographic-edge-layer::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  background: transparent;
-  backdrop-filter: brightness(1.5);
-  mask-image: radial-gradient(
-    var(--pointer-glow-radius, 300px) circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
-    white,
-    transparent
-  );
-  -webkit-mask-image: radial-gradient(
-    var(--pointer-glow-radius, 300px) circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
-    white,
-    transparent
-  );
+.welcome-hero-card {
+  grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.95fr);
+  align-items: start;
 }
 
-/* Micro-Parallax for Editor */
-[data-app-theme="quantum-prism"] .workspace-main {
-  perspective: 1100px;
+.welcome-highlight-grid {
+  display: grid;
+  gap: 12px;
 }
 
-[data-app-theme="quantum-prism"] .panel-frame-editor,
-[data-app-theme="quantum-prism"] .result-pane-shell,
-[data-app-theme="quantum-prism"] .bottom-panel-shell {
-  transform-style: preserve-3d;
-  transform: perspective(1400px) rotateX(var(--parallax-rotate-x, 0deg)) rotateY(var(--parallax-rotate-y, 0deg));
-  transition: transform 180ms ease-out, box-shadow 240ms ease-out, background-color 240ms ease-out;
-  will-change: transform;
+.welcome-highlight-card {
+  display: grid;
+  gap: 8px;
+  padding: 16px 18px;
 }
 
-[data-app-theme="quantum-prism"] .panel-frame-editor {
-  box-shadow: 0 30px 60px -10px rgba(0, 0, 0, 0.6), 0 0 40px rgba(14, 165, 233, 0.05);
+.welcome-highlight-card h2 {
+  margin: 0;
+  color: var(--text-main);
+  font-size: 15px;
+  font-weight: 600;
 }
 
-[data-app-theme="quantum-prism"] .quantum-cosmos-grid-scan {
-  mix-blend-mode: screen;
-  opacity: 0.64;
+.welcome-highlight-card p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.65;
 }
 
-[data-app-theme="quantum-prism"] .quantum-cosmos-spotlight {
-  opacity: calc(0.36 + var(--pointer-depth, 0) * 0.2);
-  filter: saturate(calc(1 + var(--pointer-energy, 0) * 0.55));
+.welcome-main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.16fr) minmax(320px, 0.92fr);
+  gap: 22px;
 }
 
-[data-app-theme="quantum-prism"] .quantum-cosmos-state-solving .quantum-cosmos-fluid {
-  filter: saturate(1.16) brightness(1.07);
+.welcome-main-column,
+.welcome-side-column,
+.welcome-reference-list,
+.welcome-theme-list,
+.welcome-action-list,
+.welcome-recent-list {
+  display: grid;
+  gap: 12px;
 }
 
-[data-app-theme="quantum-prism"] .quantum-cosmos-state-solving .quantum-cosmos-grid-scan {
-  opacity: 0.82;
+.welcome-action-button,
+.welcome-reference-card,
+.welcome-theme-button,
+.welcome-recent-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--panel-border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-soft) 86%, transparent);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    transform 160ms ease,
+    box-shadow 160ms ease;
 }
 
-[data-app-theme="quantum-prism"] .quantum-cosmos-state-success .quantum-cosmos-fluid {
-  filter: saturate(1.08) brightness(1.04);
+.welcome-action-button:hover,
+.welcome-reference-card:hover,
+.welcome-theme-button:hover,
+.welcome-recent-item:hover {
+  border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+  background: color-mix(in srgb, var(--surface-soft) 74%, var(--accent-soft));
 }
 
-[data-app-theme="quantum-prism"] .quantum-cosmos-state-success .quantum-cosmos-spotlight {
-  opacity: 0.56;
+.welcome-action-button:active,
+.welcome-reference-card:active,
+.welcome-theme-button:active,
+.welcome-recent-item:active {
+  transform: translateY(1px);
 }
 
-@keyframes scan {
-  from { transform: translateY(-100%); }
-  to { transform: translateY(100vh); }
+.welcome-action-icon-shell,
+.welcome-reference-icon-shell,
+.welcome-recent-icon-shell,
+.architecture-focus-icon-shell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--panel-border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent-soft) 72%, transparent);
 }
 
-@keyframes quantum-pulse {
-  0%, 100% { opacity: 0.8; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.1); }
+.welcome-action-icon,
+.welcome-reference-icon,
+.welcome-recent-icon,
+.architecture-focus-icon,
+.architecture-panel-icon,
+.architecture-system-icon,
+.architecture-reference-icon {
+  color: var(--accent);
+}
+
+.welcome-action-copy,
+.welcome-reference-copy,
+.welcome-recent-copy,
+.welcome-theme-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.welcome-action-title,
+.welcome-reference-title,
+.welcome-recent-name,
+.welcome-theme-title {
+  color: var(--text-main);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.welcome-action-description,
+.welcome-reference-description,
+.welcome-theme-description,
+.welcome-empty-copy,
+.welcome-recent-path {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.welcome-empty-state {
+  display: grid;
+  gap: 6px;
+  padding: 18px;
+  border: 1px dashed color-mix(in srgb, var(--panel-border-strong) 78%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-soft) 76%, transparent);
+}
+
+.welcome-empty-title {
+  margin: 0;
+  color: var(--text-main);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.welcome-empty-copy {
+  margin: 0;
+}
+
+.welcome-recent-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.welcome-theme-button {
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+}
+
+.welcome-theme-button[data-active='true'] {
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  background: color-mix(in srgb, var(--surface-soft) 68%, var(--accent-soft));
+}
+
+.welcome-theme-preview {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 7px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  background: var(--surface-input);
+}
+
+.welcome-theme-preview-swatch {
+  height: 28px;
+  border-radius: 8px;
+}
+
+.welcome-theme-preview-swatch-1 {
+  background: var(--welcome-theme-swatch-1);
+}
+
+.welcome-theme-preview-swatch-2 {
+  background: var(--welcome-theme-swatch-2);
+}
+
+.welcome-theme-preview-swatch-3 {
+  background: var(--welcome-theme-swatch-3);
+}
+
+.welcome-theme-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.welcome-theme-title-icon {
+  flex: 0 0 auto;
+  color: var(--text-soft);
+}
+
+.welcome-theme-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 7px;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--text-main);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.architecture-system-grid,
+.architecture-panel-grid,
+.architecture-reference-grid,
+.syntax-reference-grid {
+  display: grid;
+  gap: 14px;
+}
+
+.architecture-system-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.architecture-system-card,
+.architecture-panel-card,
+.architecture-reference-card,
+.syntax-reference-card {
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px;
+}
+
+.architecture-system-card-head,
+.architecture-panel-card-head,
+.architecture-focus-head,
+.architecture-reference-card {
+  align-items: start;
+}
+
+.architecture-system-card-head,
+.architecture-panel-card-head {
+  display: flex;
+  gap: 10px;
+}
+
+.architecture-system-card h3,
+.architecture-panel-card h3,
+.architecture-reference-card h3,
+.architecture-focus-head h3,
+.architecture-flow-copy h3,
+.syntax-reference-card-title {
+  margin: 0;
+  color: var(--text-main);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.architecture-system-card p,
+.architecture-panel-card p,
+.architecture-reference-card p,
+.architecture-flow-copy p,
+.architecture-focus-head p,
+.syntax-reference-card p,
+.syntax-reference-list {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.architecture-system-list,
+.architecture-bullet-list,
+.syntax-reference-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.architecture-focus-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.architecture-focus-card {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--panel-border);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface-card) 94%, transparent);
+}
+
+.architecture-focus-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+}
+
+.architecture-file-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.architecture-file-chip {
+  padding: 6px 8px;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: var(--surface-input);
+  color: var(--text-soft);
+  font-size: 11px;
+}
+
+.architecture-flow-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.architecture-flow-step {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  padding: 14px 16px;
+  border: 1px solid var(--panel-border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-soft) 80%, transparent);
+}
+
+.architecture-flow-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent-soft) 76%, transparent);
+  color: var(--text-main);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.architecture-panel-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.architecture-panel-responsibility {
+  padding-top: 10px;
+  border-top: 1px solid var(--panel-border);
+}
+
+.architecture-reference-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.architecture-reference-card {
+  display: grid;
+  gap: 10px;
+}
+
+.syntax-reference-grid-2up {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.syntax-reference-math-grid,
+.syntax-reference-blocks {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.syntax-reference-code-card {
+  gap: 16px;
+}
+
+.syntax-reference-code-shell {
+  overflow-x: auto;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--panel-border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-input) 90%, transparent);
+  color: var(--text-main);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+@media (max-width: 1200px) {
+  .welcome-hero-card,
+  .welcome-main-grid,
+  .architecture-system-grid,
+  .architecture-reference-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .architecture-focus-grid,
+  .architecture-panel-grid,
+  .syntax-reference-math-grid,
+  .syntax-reference-blocks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .doc-page-shell {
+    width: min(100%, calc(100% - 28px));
+    padding: 18px 0 28px;
+  }
+
+  .doc-page-hero,
+  .doc-section {
+    padding: 18px;
+  }
+
+  .doc-section-head {
+    flex-direction: column;
+  }
+
+  .architecture-focus-grid,
+  .architecture-panel-grid,
+  .architecture-reference-grid,
+  .syntax-reference-grid-2up,
+  .syntax-reference-math-grid,
+  .syntax-reference-blocks {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .doc-action-list {
+    flex-direction: column;
+  }
+
+  .doc-action-button {
+    justify-content: center;
+  }
+
+  .welcome-theme-button,
+  .welcome-action-button,
+  .welcome-reference-card,
+  .welcome-recent-item,
+  .architecture-focus-head,
+  .architecture-flow-step {
+    grid-template-columns: 1fr;
+  }
+
+  .welcome-action-icon-shell,
+  .welcome-reference-icon-shell,
+  .welcome-recent-icon-shell,
+  .architecture-focus-icon-shell,
+  .architecture-flow-index {
+    width: 100%;
+  }
 }
 
 @layer utilities {
   .animate-blob {
     animation: blob 7s infinite;
   }
+
   .animation-delay-2000 {
     animation-delay: 2s;
   }
+
   .animation-delay-4000 {
     animation-delay: 4s;
   }
@@ -2077,35 +2421,20 @@ button {
   100% { transform: translate(0px, 0px) scale(1); }
 }
 
-@keyframes quantum-text-pulse {
+@keyframes text-glow-pulse {
   0% { text-shadow: 0 0 10px #0ff, 0 0 20px #0ff; opacity: 1; }
   50% { text-shadow: 0 0 2px #0ff, 0 0 5px #0ff; opacity: 0.7; }
   100% { text-shadow: 0 0 10px #0ff, 0 0 20px #0ff; opacity: 1; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  [data-app-theme="quantum-prism"] .quantum-cosmos-grid-scan,
-  [data-app-theme="quantum-prism"] .quantum-cosmos-fluid,
-  [data-app-theme="quantum-prism"] .holographic-edge-layer,
-  [data-app-theme="quantum-prism"] .font-glow,
-  [data-app-theme="quantum-prism"] .monaco-editor .cursor,
-  [data-app-theme="quantum-prism"] .monaco-editor .cursor::after,
-  [data-app-theme="quantum-prism"] .monaco-editor .line-numbers.active-line-number,
-  [data-app-theme="quantum-prism"] .mtk-keyword,
-  [data-app-theme="quantum-prism"] .mtk6,
-  [data-app-theme="quantum-prism"] span[class*="mtk"].mtk-keyword {
-    animation: none !important;
-  }
-
-  [data-app-theme="quantum-prism"] .panel-frame-editor,
-  [data-app-theme="quantum-prism"] .result-pane-shell,
-  [data-app-theme="quantum-prism"] .bottom-panel-shell {
-    transition-duration: 0ms !important;
-    transform: perspective(1400px) rotateX(0deg) rotateY(0deg);
-  }
-}
-
 .font-glow {
   text-shadow: 0 0 4px currentColor, 0 0 10px currentColor;
-  animation: quantum-text-pulse 2.2s ease-in-out infinite;
+  animation: text-glow-pulse 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-blob,
+  .font-glow {
+    animation: none !important;
+  }
 }

@@ -18,27 +18,28 @@ describe('WelcomePage', () => {
   it('renders current welcome shell with recent files copy', () => {
     const markup = renderToStaticMarkup(<WelcomePage />);
 
-    expect(markup).toContain('bg-app-bg');
+    expect(markup).toContain('welcome-page');
     expect(markup).toContain('最近打开的模型');
-    expect(markup).toContain('暂无最近打开的模型。你可以从左侧载入一个。');
+    expect(markup).toContain('暂无最近打开的模型。');
+    expect(markup).toContain('你可以先从左侧新建、打开文件，或注入一个测试案例。');
   });
 
   it('uses native button elements for walkthrough cards instead of div role=button', () => {
     const markup = renderToStaticMarkup(<WelcomePage />);
 
     expect(markup).not.toContain('role="button"');
-    expect(markup).toMatch(/<button[^>]*>[\s\S]*本项目技术栈与架构介绍/);
-    expect(markup).toMatch(/<button[^>]*>[\s\S]*LINGO 语法参考手册/);
+    expect(markup).toMatch(/<button[^>]*>[\s\S]*技术栈与架构/);
+    expect(markup).toMatch(/<button[^>]*>[\s\S]*LINGO 语法速查/);
   });
 
   it('renders theme shortcut controls for all registered themes', () => {
     const markup = renderToStaticMarkup(<WelcomePage />);
 
     expect(markup).toContain('外观与主题');
-    expect(markup).toContain('bg-accent shadow-[0_0_8px_rgba(var(--accent-rgb),0.5)]');
+    expect(markup).toContain('data-active="true"');
 
     for (const theme of APP_THEMES) {
-      expect(markup).toContain(`颜色主题： ${theme.label}`);
+      expect(markup).toContain(theme.label);
     }
   });
 });

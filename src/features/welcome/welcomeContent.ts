@@ -1,10 +1,5 @@
 import { DEFAULT_MODEL_TEMPLATE } from '../../stores/workspaceStore';
 
-export interface WelcomeActionCard {
-  title: string;
-  description: string;
-}
-
 export interface SyntaxBlock {
   title: string;
   description: string;
@@ -27,21 +22,6 @@ MAX = @SUM(PRODUCTS(I): PROFIT(I) * X(I));
 @SUM(PRODUCTS(I): LABOR(I) * X(I)) <= LABOR_CAP;
 @FOR(PRODUCTS(I): X(I) >= 0);
 END`;
-
-export const welcomeActionCards: WelcomeActionCard[] = [
-  {
-    title: '标准 LP',
-    description: '面向标准线性规划，支持目标函数、线性约束和非负约束。',
-  },
-  {
-    title: '即时诊断',
-    description: '编辑器会实时标记问题，并联动 Problems 面板定位出错位置。',
-  },
-  {
-    title: '教学输出',
-    description: '右侧结果区与底部单纯形表面板用于观察求解过程和关键指标。',
-  },
-];
 
 export const syntaxBlocks: SyntaxBlock[] = [
   {
