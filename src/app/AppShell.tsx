@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { LayoutDashboard } from 'lucide-react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
 import { MenuBar } from './MenuBar';
 import { EditorPane } from '../features/editor/EditorPane';
@@ -12,6 +11,7 @@ import { useWorkspaceStore } from '../stores/workspaceStore';
 import { scheduleNonCriticalTask } from '../features/editor/editorLoadScheduler';
 import { bottomPanelTabs } from '../features/layout/panelTabs';
 import { PanelEmptyState } from '../features/shared/PanelEmptyState';
+import { WorkbenchIcon } from '../features/shared/WorkbenchIcon';
 
 const LazyResultPane = lazy(async () => {
   const module = await import('../features/results/ResultPane');
@@ -191,7 +191,7 @@ function ResultPanePlaceholder({ message }: { message: string }) {
         <PanelEmptyState
           compact
           description={message}
-          icon={LayoutDashboard}
+          iconName="workspace"
           title="结果面板"
         />
       </div>
@@ -213,7 +213,7 @@ function BottomPanelPlaceholder({ message }: { message: string }) {
               role="tab"
               type="button"
             >
-              <tab.icon aria-hidden="true" className="tab-trigger-icon" size={14} />
+              <WorkbenchIcon className="tab-trigger-icon" name={tab.iconName} size="sm" />
               <span className="tab-trigger-label">{tab.label}</span>
             </button>
           ))}
@@ -223,7 +223,7 @@ function BottomPanelPlaceholder({ message }: { message: string }) {
         <PanelEmptyState
           compact
           description={message}
-          icon={LayoutDashboard}
+          iconName="workspace"
           title="底部工作台"
         />
       </div>
@@ -238,7 +238,7 @@ function PanelLoadingFrame({ message }: { message: string }) {
         <PanelEmptyState
           compact
           description={message}
-          icon={LayoutDashboard}
+          iconName="workspace"
           title="工作台"
         />
       </div>

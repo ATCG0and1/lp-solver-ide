@@ -114,8 +114,8 @@ interface EditorChromeProps {
   closeCenterTab: (view: CenterView) => void;
   currentFileName: string;
   isDirty: boolean;
-  onOpenModel: () => void | Promise<void>;
-  onRunModel: () => void | Promise<void>;
+  onOpenModel: () => unknown;
+  onRunModel: () => unknown;
   openCenterTabs: CenterView[];
   setCenterView: (view: CenterView) => void;
 }

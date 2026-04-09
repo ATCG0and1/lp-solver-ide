@@ -432,7 +432,7 @@ class LingoParser {
       left,
       relation: relationToken.type === 'LE' ? '<=' : relationToken.type === 'GE' ? '>=' : '=',
       right,
-      span: mergeSpans(statementStart.span, (semicolon ?? right.span).span ?? statementStart.span),
+      span: mergeSpans(statementStart.span, (semicolon ?? right).span ?? statementStart.span),
     };
   }
 
