@@ -11,7 +11,7 @@ X1 >= 0;
 X2 >= 0;
 END`;
 
-export type CenterView = 'welcome' | 'syntax' | 'editor';
+export type CenterView = 'welcome' | 'architecture' | 'syntax' | 'editor';
 
 interface WorkspaceState {
   currentFilePath: string | null;
@@ -50,6 +50,10 @@ function ensureCenterTab(openCenterTabs: CenterView[], view: CenterView): Center
 function getFallbackCenterView(openCenterTabs: CenterView[]) {
   if (openCenterTabs.includes('editor')) {
     return 'editor';
+  }
+
+  if (openCenterTabs.includes('architecture')) {
+    return 'architecture';
   }
 
   if (openCenterTabs.includes('welcome')) {

@@ -33,6 +33,7 @@ export function MenuBar() {
     exportReport,
     insertCompleteExample,
     showWelcomePage,
+    showArchitectureOverview,
     showSyntaxReference,
     showEditorView,
   } = useIdeCommands();
@@ -148,6 +149,9 @@ export function MenuBar() {
         <Menu label="帮助(H)">
           <DropdownMenu.Item className="menu-item" onSelect={() => showWelcomePage()}>
             欢迎页
+          </DropdownMenu.Item>
+          <DropdownMenu.Item className="menu-item" onSelect={() => showArchitectureOverview()}>
+            技术架构
           </DropdownMenu.Item>
           <DropdownMenu.Item className="menu-item" onSelect={() => showSyntaxReference()}>
             语法速查

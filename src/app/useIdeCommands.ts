@@ -115,6 +115,10 @@ export function useIdeCommands() {
     useWorkspaceStore.getState().setCenterView('welcome');
   };
 
+  const showArchitectureOverview = () => {
+    useWorkspaceStore.getState().setCenterView('architecture');
+  };
+
   const showSyntaxReference = () => {
     useWorkspaceStore.getState().setCenterView('syntax');
   };
@@ -158,6 +162,7 @@ export function useIdeCommands() {
     exportReport,
     insertCompleteExample,
     showWelcomePage,
+    showArchitectureOverview,
     showSyntaxReference,
     showEditorView,
   };

@@ -8,6 +8,7 @@ import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { scheduleNonCriticalTask } from './editorLoadScheduler';
 import { preloadEditorRuntime } from './editorRuntimeWarmup';
 import { WelcomePage } from '../welcome/WelcomePage';
+import { ArchitectureOverviewPage } from '../welcome/ArchitectureOverviewPage';
 import { SyntaxReferencePage } from '../welcome/SyntaxReferencePage';
 
 const LazyMonacoEditorSurface = lazy(async () => {
@@ -76,58 +77,58 @@ export function EditorPane() {
         <div className="editor-tab-strip">
           <LayoutGroup id="editor-center-tabs">
             <div className="editor-tab-list" role="tablist" aria-label="中心标签页">
-            {openCenterTabs.map((tab) => {
-              const label = getCenterTabLabel(tab, currentFileName);
-              const isActive = centerView === tab;
-              const isClosable = openCenterTabs.length > 1;
+              {openCenterTabs.map((tab) => {
+                const label = getCenterTabLabel(tab, currentFileName);
+                const isActive = centerView === tab;
+                const isClosable = openCenterTabs.length > 1;
 
-              return (
-                <div className="editor-tab-shell" key={tab}>
-                  <div
-                    aria-selected={isActive}
-                    className={`editor-tab ui-pressable ${isActive ? 'is-active' : ''}`}
-                    onClick={() => setCenterView(tab)}
-                    role="tab"
-                    tabIndex={isActive ? 0 : -1}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault();
-                        setCenterView(tab);
-                      }
-                    }}
-                  >
-                    {isActive ? (
-                      <motion.div
-                        className="editor-tab-highlight"
-                        layoutId="active-editor-tab"
-                        transition={ACTIVE_TAB_SPRING}
-                      />
-                    ) : null}
-                    <div className="editor-tab-content">
-                      <span className="editor-tab-title">{label}</span>
-                      {tab === 'editor' && isDirty ? (
-                        <span className="editor-tab-dirty" title="存在未保存修改">
-                          ●
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-                  {isClosable ? (
-                    <button
-                      aria-label={`关闭标签页：${label}`}
-                      className={`editor-tab-close ui-pressable ${isActive ? 'is-visible' : ''}`}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        closeCenterTab(tab);
+                return (
+                  <div className="editor-tab-shell" key={tab}>
+                    <div
+                      aria-selected={isActive}
+                      className={`editor-tab ui-pressable ${isActive ? 'is-active' : ''}`}
+                      onClick={() => setCenterView(tab)}
+                      role="tab"
+                      tabIndex={isActive ? 0 : -1}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          setCenterView(tab);
+                        }
                       }}
-                      type="button"
                     >
-                      <X size={12} />
-                    </button>
-                  ) : null}
-                </div>
-              );
-            })}
+                      {isActive ? (
+                        <motion.div
+                          className="editor-tab-highlight"
+                          layoutId="active-editor-tab"
+                          transition={ACTIVE_TAB_SPRING}
+                        />
+                      ) : null}
+                      <div className="editor-tab-content">
+                        <span className="editor-tab-title">{label}</span>
+                        {tab === 'editor' && isDirty ? (
+                          <span className="editor-tab-dirty" title="存在未保存修改">
+                            ●
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+                    {isClosable ? (
+                      <button
+                        aria-label={`关闭标签页：${label}`}
+                        className={`editor-tab-close ui-pressable ${isActive ? 'is-visible' : ''}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          closeCenterTab(tab);
+                        }}
+                        type="button"
+                      >
+                        <X size={12} />
+                      </button>
+                    ) : null}
+                  </div>
+                );
+              })}
             </div>
           </LayoutGroup>
           {centerView === 'editor' ? (
@@ -162,6 +163,8 @@ export function EditorPane() {
         ) : null}
         {centerView === 'welcome' ? (
           <WelcomePage />
+        ) : centerView === 'architecture' ? (
+          <ArchitectureOverviewPage />
         ) : centerView === 'syntax' ? (
           <SyntaxReferencePage />
         ) : shouldLoadEditor ? (
@@ -183,6 +186,10 @@ function EditorLoadingPlaceholder() {
 function getCenterTabLabel(tab: CenterView, currentFileName: string) {
   if (tab === 'welcome') {
     return '欢迎';
+  }
+
+  if (tab === 'architecture') {
+    return '技术架构';
   }
 
   if (tab === 'syntax') {

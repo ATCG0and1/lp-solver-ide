@@ -61,4 +61,20 @@ describe('workspaceStore center tabs', () => {
       openCenterTabs: ['welcome'],
     });
   });
+
+  it('falls back to architecture when welcome closes but architecture is still open', () => {
+    useWorkspaceStore.setState({
+      centerView: 'welcome',
+      openCenterTabs: ['welcome', 'architecture'],
+      currentFileName: '未命名.lpi',
+      editorContent: '',
+    });
+
+    useWorkspaceStore.getState().closeCenterTab('welcome');
+
+    expect(useWorkspaceStore.getState()).toMatchObject({
+      centerView: 'architecture',
+      openCenterTabs: ['architecture'],
+    });
+  });
 });
