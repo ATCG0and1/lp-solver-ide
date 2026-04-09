@@ -18,10 +18,9 @@ describe('WelcomePage', () => {
   it('renders current welcome shell with recent files copy', () => {
     const markup = renderToStaticMarkup(<WelcomePage />);
 
-    expect(markup).toContain('welcome-page');
-    expect(markup).toContain('最近打开的模型');
+    expect(markup).toContain('welcome-vscode-page');
+    expect(markup).toContain('最近打开');
     expect(markup).toContain('暂无最近打开的模型。');
-    expect(markup).toContain('你可以先从左侧新建、打开文件，或注入一个测试案例。');
   });
 
   it('uses native button elements for walkthrough cards instead of div role=button', () => {

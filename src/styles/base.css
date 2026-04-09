@@ -1923,234 +1923,172 @@ button {
   color: var(--accent);
 }
 
-.welcome-page-shell {
-  gap: 22px;
+.welcome-vscode-page {
+  height: 100%;
+  width: 100%;
+  overflow-y: auto;
+  background: var(--app-bg);
+  color: var(--text-main);
 }
 
-.welcome-hero-card {
-  grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.95fr);
-  align-items: start;
-}
-
-.welcome-highlight-grid {
+.welcome-vscode-shell {
   display: grid;
-  gap: 12px;
+  gap: 44px;
+  width: min(1120px, calc(100% - 64px));
+  margin: 0 auto;
+  padding: 72px 0 88px;
 }
 
-.welcome-highlight-card {
+.welcome-vscode-header {
   display: grid;
-  gap: 8px;
-  padding: 16px 18px;
+  gap: 6px;
 }
 
-.welcome-highlight-card h2 {
+.welcome-vscode-title {
   margin: 0;
   color: var(--text-main);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 30px;
+  font-weight: 300;
+  letter-spacing: 0.02em;
 }
 
-.welcome-highlight-card p {
+.welcome-vscode-subtitle {
   margin: 0;
   color: var(--text-muted);
   font-size: 13px;
-  line-height: 1.65;
+  line-height: 1.6;
 }
 
-.welcome-main-grid {
+.welcome-vscode-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.16fr) minmax(320px, 0.92fr);
-  gap: 22px;
+  grid-template-columns: minmax(0, 1.65fr) minmax(280px, 0.95fr);
+  gap: 72px;
 }
 
-.welcome-main-column,
-.welcome-side-column,
-.welcome-reference-list,
-.welcome-theme-list,
-.welcome-action-list,
-.welcome-recent-list {
+.welcome-vscode-column,
+.welcome-vscode-section,
+.welcome-vscode-list {
   display: grid;
+}
+
+.welcome-vscode-column {
+  gap: 36px;
+}
+
+.welcome-vscode-section {
   gap: 12px;
 }
 
-.welcome-action-button,
-.welcome-reference-card,
-.welcome-theme-button,
-.welcome-recent-item {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 14px;
-  align-items: start;
+.welcome-vscode-eyebrow {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.welcome-vscode-list {
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.welcome-vscode-link,
+.welcome-vscode-recent-link,
+.welcome-vscode-theme-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   width: 100%;
-  padding: 14px 16px;
-  border: 1px solid var(--panel-border);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--surface-soft) 86%, transparent);
-  color: inherit;
+  min-height: 34px;
+  padding: 6px 10px;
+  margin-left: -10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
   text-align: left;
   cursor: pointer;
   transition:
-    border-color 160ms ease,
-    background-color 160ms ease,
-    transform 160ms ease,
-    box-shadow 160ms ease;
+    background-color 140ms ease,
+    color 140ms ease;
 }
 
-.welcome-action-button:hover,
-.welcome-reference-card:hover,
-.welcome-theme-button:hover,
-.welcome-recent-item:hover {
-  border-color: color-mix(in srgb, var(--accent) 28%, transparent);
-  background: color-mix(in srgb, var(--surface-soft) 74%, var(--accent-soft));
+.welcome-vscode-link {
+  justify-content: flex-start;
 }
 
-.welcome-action-button:active,
-.welcome-reference-card:active,
-.welcome-theme-button:active,
-.welcome-recent-item:active {
-  transform: translateY(1px);
+.welcome-vscode-link:hover,
+.welcome-vscode-recent-link:hover,
+.welcome-vscode-theme-link:hover,
+.welcome-vscode-link:focus-visible,
+.welcome-vscode-recent-link:focus-visible,
+.welcome-vscode-theme-link:focus-visible {
+  background: color-mix(in srgb, var(--overlaySoft) 90%, transparent);
+  color: var(--text-main);
+  outline: none;
 }
 
-.welcome-action-icon-shell,
-.welcome-reference-icon-shell,
-.welcome-recent-icon-shell,
-.architecture-focus-icon-shell {
+.welcome-vscode-link-main,
+.welcome-vscode-recent-main,
+.welcome-vscode-theme-main {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--panel-border));
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--accent-soft) 72%, transparent);
+  gap: 10px;
+  min-width: 0;
 }
 
-.welcome-action-icon,
-.welcome-reference-icon,
-.welcome-recent-icon,
-.architecture-focus-icon,
-.architecture-panel-icon,
-.architecture-system-icon,
-.architecture-reference-icon {
+.welcome-vscode-link-icon {
+  flex: 0 0 auto;
   color: var(--accent);
 }
 
-.welcome-action-copy,
-.welcome-reference-copy,
-.welcome-recent-copy,
-.welcome-theme-copy {
-  display: grid;
-  gap: 4px;
+.welcome-vscode-recent-link {
+  align-items: flex-start;
+  flex-direction: column;
+}
+
+.welcome-vscode-recent-main {
+  color: var(--text-main);
+}
+
+.welcome-vscode-recent-name {
   min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
 }
 
-.welcome-action-title,
-.welcome-reference-title,
-.welcome-recent-name,
-.welcome-theme-title {
-  color: var(--text-main);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.welcome-action-description,
-.welcome-reference-description,
-.welcome-theme-description,
-.welcome-empty-copy,
-.welcome-recent-path {
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 1.65;
-}
-
-.welcome-empty-state {
-  display: grid;
-  gap: 6px;
-  padding: 18px;
-  border: 1px dashed color-mix(in srgb, var(--panel-border-strong) 78%, transparent);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--surface-soft) 76%, transparent);
-}
-
-.welcome-empty-title {
+.welcome-vscode-recent-path,
+.welcome-vscode-empty {
   margin: 0;
-  color: var(--text-main);
-  font-size: 14px;
-  font-weight: 600;
+  color: var(--text-soft);
+  font-size: 11px;
+  line-height: 1.6;
 }
 
-.welcome-empty-copy {
-  margin: 0;
-}
-
-.welcome-recent-path {
+.welcome-vscode-recent-path {
+  width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  padding-left: 26px;
 }
 
-.welcome-theme-button {
-  grid-template-columns: 84px minmax(0, 1fr);
-  align-items: center;
-}
-
-.welcome-theme-button[data-active='true'] {
-  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
-  background: color-mix(in srgb, var(--surface-soft) 68%, var(--accent-soft));
-}
-
-.welcome-theme-preview {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  padding: 7px;
-  border: 1px solid var(--panel-border);
-  border-radius: 12px;
-  background: var(--surface-input);
-}
-
-.welcome-theme-preview-swatch {
-  height: 28px;
-  border-radius: 8px;
-}
-
-.welcome-theme-preview-swatch-1 {
-  background: var(--welcome-theme-swatch-1);
-}
-
-.welcome-theme-preview-swatch-2 {
-  background: var(--welcome-theme-swatch-2);
-}
-
-.welcome-theme-preview-swatch-3 {
-  background: var(--welcome-theme-swatch-3);
-}
-
-.welcome-theme-title-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.welcome-theme-title-icon {
-  flex: 0 0 auto;
-  color: var(--text-soft);
-}
-
-.welcome-theme-badge {
-  display: inline-flex;
-  align-items: center;
-  min-height: 20px;
-  padding: 0 7px;
-  border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
-  border-radius: 999px;
-  background: var(--accent-soft);
+.welcome-vscode-theme-link[data-active='true'] {
   color: var(--text-main);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+}
+
+.welcome-vscode-theme-link {
+  justify-content: space-between;
+}
+
+.welcome-vscode-theme-current {
+  flex: 0 0 auto;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .architecture-system-grid,
