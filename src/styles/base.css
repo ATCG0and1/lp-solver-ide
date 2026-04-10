@@ -2091,45 +2091,60 @@ button {
   font-weight: 600;
 }
 
-.architecture-system-grid,
 .architecture-panel-grid,
-.architecture-reference-grid,
 .syntax-reference-grid {
   display: grid;
   gap: 14px;
 }
 
-.architecture-system-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.architecture-diagram {
+  display: grid;
+  gap: 16px;
+  margin: 0;
 }
 
-.architecture-system-card,
+.architecture-diagram-main {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr) auto
+    minmax(0, 1fr) auto
+    minmax(0, 1fr) auto
+    minmax(0, 1fr) auto
+    minmax(0, 1fr);
+  gap: 10px;
+  align-items: stretch;
+}
+
+.architecture-diagram-node,
+.architecture-diagram-support-card,
 .architecture-panel-card,
-.architecture-reference-card,
 .syntax-reference-card {
   display: grid;
   gap: 10px;
   padding: 16px 18px;
+  border: 1px solid var(--panel-border);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface-card) 94%, transparent);
 }
 
-.architecture-system-card-head,
+.architecture-diagram-node {
+  min-height: 120px;
+}
+
 .architecture-panel-card-head,
-.architecture-focus-head,
-.architecture-reference-card {
+.architecture-focus-head {
   align-items: start;
 }
 
-.architecture-system-card-head,
 .architecture-panel-card-head {
   display: flex;
   gap: 10px;
 }
 
-.architecture-system-card h3,
+.architecture-diagram-node h3,
+.architecture-diagram-support-card h3,
 .architecture-panel-card h3,
-.architecture-reference-card h3,
 .architecture-focus-head h3,
-.architecture-flow-copy h3,
 .syntax-reference-card-title {
   margin: 0;
   color: var(--text-main);
@@ -2137,10 +2152,9 @@ button {
   font-weight: 600;
 }
 
-.architecture-system-card p,
+.architecture-diagram-node p,
+.architecture-diagram-support-card p,
 .architecture-panel-card p,
-.architecture-reference-card p,
-.architecture-flow-copy p,
 .architecture-focus-head p,
 .syntax-reference-card p,
 .syntax-reference-list {
@@ -2150,7 +2164,30 @@ button {
   line-height: 1.7;
 }
 
-.architecture-system-list,
+.architecture-diagram-node-kicker {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.architecture-diagram-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.architecture-diagram-support {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
 .architecture-bullet-list,
 .syntax-reference-list {
   display: grid;
@@ -2180,51 +2217,20 @@ button {
   gap: 12px;
 }
 
-.architecture-file-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.architecture-file-chip {
-  padding: 6px 8px;
-  border: 1px solid var(--panel-border);
-  border-radius: 10px;
-  background: var(--surface-input);
-  color: var(--text-soft);
-  font-size: 11px;
-}
-
-.architecture-flow-list {
-  display: grid;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.architecture-flow-step {
-  display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
-  gap: 14px;
-  align-items: start;
-  padding: 14px 16px;
-  border: 1px solid var(--panel-border);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--surface-soft) 80%, transparent);
-}
-
-.architecture-flow-index {
+.architecture-focus-icon-shell {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 40px;
   min-height: 40px;
   border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
   border-radius: 12px;
   background: color-mix(in srgb, var(--accent-soft) 76%, transparent);
-  color: var(--text-main);
-  font-size: 14px;
-  font-weight: 700;
+}
+
+.architecture-focus-icon,
+.architecture-panel-icon {
+  color: var(--accent);
 }
 
 .architecture-panel-grid {
@@ -2234,15 +2240,6 @@ button {
 .architecture-panel-responsibility {
   padding-top: 10px;
   border-top: 1px solid var(--panel-border);
-}
-
-.architecture-reference-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.architecture-reference-card {
-  display: grid;
-  gap: 10px;
 }
 
 .syntax-reference-grid-2up {
@@ -2273,9 +2270,16 @@ button {
 @media (max-width: 1200px) {
   .welcome-hero-card,
   .welcome-main-grid,
-  .architecture-system-grid,
-  .architecture-reference-grid {
+  .architecture-diagram-support {
     grid-template-columns: 1fr;
+  }
+
+  .architecture-diagram-main {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .architecture-diagram-arrow {
+    display: none;
   }
 
   .architecture-focus-grid,
@@ -2301,9 +2305,9 @@ button {
     flex-direction: column;
   }
 
+  .architecture-diagram-main,
   .architecture-focus-grid,
   .architecture-panel-grid,
-  .architecture-reference-grid,
   .syntax-reference-grid-2up,
   .syntax-reference-math-grid,
   .syntax-reference-blocks {
@@ -2324,16 +2328,14 @@ button {
   .welcome-action-button,
   .welcome-reference-card,
   .welcome-recent-item,
-  .architecture-focus-head,
-  .architecture-flow-step {
+  .architecture-focus-head {
     grid-template-columns: 1fr;
   }
 
   .welcome-action-icon-shell,
   .welcome-reference-icon-shell,
   .welcome-recent-icon-shell,
-  .architecture-focus-icon-shell,
-  .architecture-flow-index {
+  .architecture-focus-icon-shell {
     width: 100%;
   }
 }

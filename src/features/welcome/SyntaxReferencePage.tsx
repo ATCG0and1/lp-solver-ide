@@ -1,6 +1,6 @@
 import { BookOpen, FileText, LayoutDashboard } from 'lucide-react';
 import { useIdeCommands } from '../../app/useIdeCommands';
-import { MathFormula, MathText } from '../math/MathText';
+import { MathFormula } from '../math/MathText';
 import { MATH_NOTATION } from '../math/mathNotation';
 import { supportedSyntax, syntaxBlocks, unsupportedSyntax } from './welcomeContent';
 
@@ -14,9 +14,7 @@ export function SyntaxReferencePage() {
           <div className="doc-page-hero-copy">
             <p className="doc-page-kicker">LINGO-LP</p>
             <h1 className="doc-page-title">语法速查</h1>
-            <p className="doc-page-summary">
-              当前阶段聚焦标准线性规划。写法尽量贴近 LINGO，但范围严格收敛到可静态分析、可教学展示的 LP 子集。
-            </p>
+            <p className="doc-page-summary">面向当前求解器可直接运行的标准 LP 常用写法。</p>
           </div>
           <div className="doc-action-list" aria-label="语法文档导航">
             <button className="doc-action-button doc-action-button-primary" onClick={createNewModel} type="button">
@@ -58,14 +56,9 @@ export function SyntaxReferencePage() {
         <section className="doc-section syntax-reference-section">
           <div className="doc-section-head">
             <div>
-              <p className="doc-section-kicker">Math View</p>
-              <h2 className="doc-section-title">标准 LP 数学视图</h2>
+              <p className="doc-section-kicker">数学对应</p>
+              <h2 className="doc-section-title">标准 LP 数学对应</h2>
             </div>
-            <MathText
-              as="p"
-              className="doc-section-summary"
-              value="语法说明支持 LaTeX 公式渲染，便于把 LINGO-LP 写法直接映射到标准形式。"
-            />
           </div>
           <div className="syntax-reference-grid syntax-reference-math-grid">
             <article className="syntax-reference-card syntax-reference-math-card">
@@ -75,7 +68,7 @@ export function SyntaxReferencePage() {
                 displayMode
                 formula={MATH_NOTATION.standardObjective}
               />
-              <MathText as="p" className="welcome-panel-copy" value="在编辑器里通常写成 `$MAX = ...;$`。" />
+              <p className="welcome-panel-copy">对应编辑器中的 MAX / MIN 目标写法。</p>
             </article>
             <article className="syntax-reference-card syntax-reference-math-card">
               <p className="syntax-reference-card-eyebrow">主约束</p>
@@ -84,11 +77,7 @@ export function SyntaxReferencePage() {
                 displayMode
                 formula={MATH_NOTATION.standardConstraints}
               />
-              <MathText
-                as="p"
-                className="welcome-panel-copy"
-                value="集合展开后的每一行线性约束都会落到这个标准形里。"
-              />
+              <p className="welcome-panel-copy">对应每一条线性约束。</p>
             </article>
             <article className="syntax-reference-card syntax-reference-math-card">
               <p className="syntax-reference-card-eyebrow">变量域</p>
@@ -97,11 +86,7 @@ export function SyntaxReferencePage() {
                 displayMode
                 formula={MATH_NOTATION.standardDomain}
               />
-              <MathText
-                as="p"
-                className="welcome-panel-copy"
-                value="当前求解器聚焦标准 LP，因此默认强调非负变量约束。"
-              />
+              <p className="welcome-panel-copy">当前求解器默认要求非负变量。</p>
             </article>
             <article className="syntax-reference-card syntax-reference-math-card">
               <p className="syntax-reference-card-eyebrow">集合求和</p>
@@ -110,11 +95,7 @@ export function SyntaxReferencePage() {
                 displayMode
                 formula={MATH_NOTATION.indexedSum}
               />
-              <MathText
-                as="p"
-                className="welcome-panel-copy"
-                value="对应 LINGO-LP 里的 `@SUM(SET(I): expr)` 写法。"
-              />
+              <p className="welcome-panel-copy">对应 @SUM(SET(I): expr)。</p>
             </article>
           </div>
         </section>
@@ -124,7 +105,7 @@ export function SyntaxReferencePage() {
             <article className="syntax-reference-card syntax-reference-code-card" key={block.title}>
               <div className="doc-section-head">
                 <div>
-                  <p className="doc-section-kicker">Template</p>
+                  <p className="doc-section-kicker">模板</p>
                   <h2 className="doc-section-title">{block.title}</h2>
                 </div>
                 <p className="doc-section-summary">{block.description}</p>
