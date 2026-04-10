@@ -1,9 +1,19 @@
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { configDefaults, defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
+const projectRoot = dirname(fileURLToPath(import.meta.url));
+const repoRoot = resolve(projectRoot, '..', '..');
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  server: {
+    fs: {
+      allow: [projectRoot, repoRoot],
+    },
+  },
   build: {
     rollupOptions: {
       output: {

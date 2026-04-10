@@ -1632,17 +1632,34 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-height: 1.2em;
+  line-height: 1;
 }
 
 .symbol-math-label {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-height: 1.2em;
+  line-height: 1;
 }
 
 .math-value {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-height: 1.2em;
+  line-height: 1;
+}
+
+.tableau-cell .katex {
+  font-size: 1.04em;
+  line-height: 1;
+}
+
+.tableau-heading-label .tableau-math-label {
+  width: 100%;
+  justify-content: flex-end;
 }
 
 .status-bar {

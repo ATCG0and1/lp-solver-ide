@@ -13,19 +13,102 @@ const KNOWN_SYMBOL_FORMULAS: Record<string, string> = {
   sigmaj: MATH_NOTATION.sigmaJ,
 };
 
-function formatToken(token: string) {
-  if (/^\d+$/.test(token)) {
-    return token;
+function splitTopLevelSegments(token: string, separator: string) {
+  const segments: string[] = [];
+  let current = '';
+  let depth = 0;
+
+  for (const character of token) {
+    if (character === '(' || character === '[' || character === '{') {
+      depth += 1;
+      current += character;
+      continue;
+    }
+
+    if (character === ')' || character === ']' || character === '}') {
+      depth = Math.max(0, depth - 1);
+      current += character;
+      continue;
+    }
+
+    if (character === separator && depth === 0) {
+      segments.push(current);
+      current = '';
+      continue;
+    }
+
+    current += character;
   }
 
-  const indexedMatch = token.match(/^([A-Za-z]+)(\d+)$/);
+  segments.push(current);
+  return segments.map((segment) => segment.trim()).filter(Boolean);
+}
+
+function formatToken(token: string): string | null {
+  const trimmed = token.trim();
+
+  if (!trimmed) {
+    return null;
+  }
+
+  if (/^\d+$/.test(trimmed)) {
+    return trimmed;
+  }
+
+  const wrappedMatch = trimmed.match(/^([A-Za-z]+)(?:\(([^()]+)\)|\[([^[\]]+)\])$/);
+  if (wrappedMatch) {
+    const [, base, parenInner, bracketInner] = wrappedMatch;
+    const inner = (parenInner ?? bracketInner ?? '').trim();
+    const innerFormula = formatToken(inner);
+
+    if (!innerFormula) {
+      return null;
+    }
+
+    return `${formatBase(base)}_{${innerFormula}}`;
+  }
+
+  const underscoreSegments = splitTopLevelSegments(trimmed, '_');
+  if (underscoreSegments.length > 1) {
+    const [baseSegment, ...subSegments] = underscoreSegments;
+    const baseFormula = formatBaseToken(baseSegment);
+    const subscriptParts = subSegments.map(formatToken);
+
+    if (!baseFormula || subscriptParts.some((segment) => !segment)) {
+      return null;
+    }
+
+    return `${baseFormula}_{${subscriptParts.join('\\,')}}`;
+  }
+
+  const indexedMatch = trimmed.match(/^([A-Za-z]+)(\d+)$/);
   if (indexedMatch) {
     const [, base, digits] = indexedMatch;
     return `${formatBase(base)}_{${digits}}`;
   }
 
-  if (/^[A-Za-z]+$/.test(token)) {
-    return formatBase(token);
+  if (/^[A-Za-z]+$/.test(trimmed)) {
+    return formatBase(trimmed);
+  }
+
+  return null;
+}
+
+function formatBaseToken(token: string) {
+  const trimmed = token.trim();
+
+  if (/^\d+$/.test(trimmed)) {
+    return trimmed;
+  }
+
+  const indexedMatch = trimmed.match(/^([A-Za-z]+)(\d+)$/);
+  if (indexedMatch) {
+    const [, base, digits] = indexedMatch;
+    return `${formatBase(base)}_{${digits}}`;
+  }
+
+  if (/^[A-Za-z]+$/.test(trimmed)) {
+    return formatBase(trimmed);
   }
 
   return null;
@@ -51,21 +134,8 @@ export function symbolLabelToFormula(label: string | null | undefined) {
     return knownFormula;
   }
 
-  const wrappedMatch = trimmed.match(/^([A-Za-z]+)(?:\(([^()]+)\)|\[([^[\]]+)\])$/);
-  if (wrappedMatch) {
-    const [, base, parenInner, bracketInner] = wrappedMatch;
-    const inner = (parenInner ?? bracketInner ?? '').trim();
-    const innerFormula = formatToken(inner);
-
-    if (!innerFormula) {
-      return null;
-    }
-
-    return `${formatBase(base)}_{${innerFormula}}`;
-  }
-
   const plainTokenFormula = formatToken(trimmed);
-  if (plainTokenFormula && /\d/.test(trimmed)) {
+  if (plainTokenFormula && (/\d/.test(trimmed) || trimmed.includes('_') || /[([]/.test(trimmed))) {
     return plainTokenFormula;
   }
 
