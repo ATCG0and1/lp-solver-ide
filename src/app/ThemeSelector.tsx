@@ -1,4 +1,5 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import { Palette } from 'lucide-react';
 import { APP_THEMES, getThemeDefinition, isAppThemeId } from './themeCatalog';
 import { useSettingsStore } from '../stores/settingsStore';
 
@@ -11,11 +12,12 @@ export function ThemeSelector() {
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
         <button
-          aria-label={`Palette: ${label}`}
+          aria-label={`主题: ${label}`}
           className="theme-selector ui-pressable"
           type="button"
         >
-          <span className="theme-selector-label">Palette: {label}</span>
+          <Palette aria-hidden="true" className="theme-selector-icon" size={14} />
+          <span className="theme-selector-label">{label}</span>
           <span className="theme-selector-caret" aria-hidden="true">
             ▾
           </span>

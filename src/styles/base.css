@@ -214,12 +214,23 @@ button {
   min-height: 0;
 }
 
+.workbench-row[data-sidebar-collapsed='true'] {
+  grid-template-columns: 48px 0 minmax(0, 1fr);
+}
+
 .primary-sidebar {
   display: flex;
   flex-direction: column;
   min-width: 0;
   border-right: 1px solid var(--panel-border);
   background: var(--editor-bg);
+  overflow: hidden;
+}
+
+.primary-sidebar[data-collapsed='true'] {
+  border-right-color: transparent;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .workspace-main {
@@ -418,15 +429,19 @@ button {
   min-height: 24px;
   padding: 0 6px;
   border-radius: 6px;
-  background: transparent;
-  color: var(--text-muted);
+  background: var(--surface-input);
+  color: var(--text-main);
   cursor: pointer;
   font-size: 12px;
+  border: 1px solid color-mix(in srgb, var(--panel-border) 70%, transparent);
 }
 
 .theme-selector:hover {
-  background: var(--overlay-weak);
-  color: var(--text-main);
+  background: color-mix(in srgb, var(--surface-input) 80%, var(--overlay-weak));
+}
+
+.theme-selector-icon {
+  color: var(--text-soft);
 }
 
 .theme-selector-label {
@@ -816,6 +831,48 @@ button {
 .sidebar-section-body {
   display: grid;
   gap: 10px;
+}
+
+.explorer-tree {
+  display: grid;
+  gap: 2px;
+}
+
+.explorer-node {
+  display: grid;
+}
+
+.explorer-empty {
+  padding: 4px 0 4px 10px;
+}
+
+.sidebar-search {
+  display: grid;
+  gap: 8px;
+}
+
+.sidebar-search-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  background: var(--surface-input);
+  color: var(--text-main);
+}
+
+.sidebar-search-icon {
+  color: var(--text-soft);
+}
+
+.sidebar-search-input {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  outline: none;
 }
 
 .sidebar-section-count {

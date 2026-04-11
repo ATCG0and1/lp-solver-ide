@@ -1,6 +1,6 @@
-import { Folder, ListTree, Search } from 'lucide-react';
+import { Folder, Search } from 'lucide-react';
 
-export type ActivityMode = 'explorer' | 'structure' | 'search';
+export type ActivityMode = 'explorer' | 'search';
 
 type ActivityItem = {
   id: ActivityMode;
@@ -10,7 +10,6 @@ type ActivityItem = {
 
 const ACTIVITY_ITEMS: ActivityItem[] = [
   { id: 'explorer', label: 'Explorer', Icon: Folder },
-  { id: 'structure', label: 'Structure', Icon: ListTree },
   { id: 'search', label: 'Search', Icon: Search },
 ];
 

@@ -40,6 +40,7 @@ export function AppShell() {
   const [shouldLoadResultPane, setShouldLoadResultPane] = useState(false);
   const [shouldLoadBottomPanel, setShouldLoadBottomPanel] = useState(false);
   const [activityMode, setActivityMode] = useState<ActivityMode>('explorer');
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const shellSettledRef = useRef(false);
   const shouldHydrateDeferredChrome = shouldHydrateDeferredPane({
     centerView,
@@ -91,15 +92,28 @@ export function AppShell() {
     return cancel;
   }, [isBottomPaneVisible, shouldHydrateDeferredChrome, shouldLoadBottomPanel]);
 
+  const handleActivityChange = (nextMode: ActivityMode) => {
+    if (nextMode === activityMode) {
+      setIsSidebarCollapsed((collapsed) => !collapsed);
+      return;
+    }
+
+    setActivityMode(nextMode);
+    setIsSidebarCollapsed(false);
+  };
+
   return (
     <div className="app-shell text-sm">
       {themeId === 'crimson-matrix' && <CrimsonMatrix />}
       {themeId === 'aether-aurora' && <EtherealSnow />}
       <MenuBar />
       <div className="workspace-shell workspace-shell-static">
-        <div className="workbench-row">
-          <ActivityBar activeMode={activityMode} onChange={setActivityMode} />
-          <PrimarySidebar activityMode={activityMode} />
+        <div
+          className="workbench-row"
+          data-sidebar-collapsed={isSidebarCollapsed ? 'true' : 'false'}
+        >
+          <ActivityBar activeMode={activityMode} onChange={handleActivityChange} />
+          <PrimarySidebar activityMode={activityMode} isCollapsed={isSidebarCollapsed} />
           <div className="workspace-main">
             {isBottomPaneVisible ? (
               <Group className="min-h-0 min-w-0" orientation="vertical">

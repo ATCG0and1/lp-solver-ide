@@ -133,7 +133,6 @@ export function EditorPane() {
             </div>
           </LayoutGroup>
           <div className="panel-actions">
-            <ThemeSelector />
             {centerView === 'editor' ? (
               <button
                 aria-label="运行当前模型"
@@ -145,6 +144,7 @@ export function EditorPane() {
                 <Play size={14} fill="currentColor" />
               </button>
             ) : null}
+            <ThemeSelector />
           </div>
         </div>
       </div>
