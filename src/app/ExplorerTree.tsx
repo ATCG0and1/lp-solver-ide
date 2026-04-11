@@ -86,7 +86,12 @@ export function ExplorerTree() {
 
     const rootNodes: ExplorerNode[] = [];
 
+    const seen = new Set<string>();
     for (const entry of entries) {
+      if (seen.has(entry.path)) {
+        continue;
+      }
+      seen.add(entry.path);
       insertPath(rootNodes, entry.path, entry);
     }
 

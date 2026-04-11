@@ -257,7 +257,7 @@ button {
 
 .activity-bar-group {
   display: grid;
-  gap: 4px;
+  gap: 2px;
 }
 
 .activity-bar-group-bottom {
