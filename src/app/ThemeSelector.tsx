@@ -10,7 +10,11 @@ export function ThemeSelector() {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <button className="theme-selector ui-pressable" type="button">
+        <button
+          aria-label={`Palette: ${label}`}
+          className="theme-selector ui-pressable"
+          type="button"
+        >
           <span className="theme-selector-label">Palette: {label}</span>
           <span className="theme-selector-caret" aria-hidden="true">
             ▾

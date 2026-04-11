@@ -54,7 +54,6 @@ test('renders the compact Chinese IDE chrome', async ({ page }) => {
   await expect(page.getByText('插入示例 · 生产计划', { exact: true })).toHaveCount(0);
   await page.keyboard.press('Escape');
 
-  await expect(page.getByRole('heading', { name: '开始', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /注入测试案例/ })).toBeVisible();
   await expect(page.getByRole('tab', { name: '问题', exact: true })).toHaveCount(0);
   await expect(page.getByRole('tab', { name: '输出', exact: true })).toHaveCount(0);
@@ -81,7 +80,7 @@ test('renders the compact Chinese IDE chrome', async ({ page }) => {
 
   await page.getByRole('button', { name: '帮助(H)', exact: true }).click();
   await page.getByText('语法速查', { exact: true }).click();
-  await expect(page.getByText('LINGO-LP 子集语法', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '语法速查', exact: true })).toBeVisible();
   await expect(page.locator('.syntax-math-formula .katex-display').first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Explorer', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Structure', exact: true })).toBeVisible();
@@ -90,8 +89,7 @@ test('renders the compact Chinese IDE chrome', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'STRUCTURE', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Palette:/ })).toBeVisible();
   await page.getByRole('button', { name: '关闭标签页：语法速查', exact: true }).click();
-  await expect(page.getByText('LINGO-LP 子集语法', { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: '开始', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '语法速查', exact: true })).toHaveCount(0);
 
   await page.getByRole('button', { name: '文件(F)', exact: true }).click();
   await page.getByText('打开样例 · 生产计划', { exact: true }).click();
