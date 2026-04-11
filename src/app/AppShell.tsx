@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { LayoutDashboard } from 'lucide-react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
 import { ActivityBar, type ActivityMode } from './ActivityBar';
+import { PrimarySidebar } from './PrimarySidebar';
 import { MenuBar } from './MenuBar';
 import { EditorPane } from '../features/editor/EditorPane';
 import { StatusBar } from './StatusBar';
@@ -98,7 +99,7 @@ export function AppShell() {
       <div className="workspace-shell workspace-shell-static">
         <div className="workbench-row">
           <ActivityBar activeMode={activityMode} onChange={setActivityMode} />
-          <div className="primary-sidebar" aria-label="Primary Sidebar" />
+          <PrimarySidebar activityMode={activityMode} />
           <div className="workspace-main">
             {isBottomPaneVisible ? (
               <Group className="min-h-0 min-w-0" orientation="vertical">

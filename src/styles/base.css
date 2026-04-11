@@ -787,6 +787,37 @@ button {
   gap: 8px;
 }
 
+.sidebar-section-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  text-align: left;
+}
+
+.sidebar-section-toggle:hover {
+  color: var(--text-main);
+}
+
+.sidebar-section-caret {
+  color: var(--text-soft);
+  transition: transform 140ms ease;
+}
+
+.sidebar-section-toggle[data-expanded='false'] .sidebar-section-caret {
+  transform: rotate(-90deg);
+}
+
+.sidebar-section-body {
+  display: grid;
+  gap: 10px;
+}
+
 .sidebar-section-count {
   color: var(--text-soft);
   font-size: 11px;
