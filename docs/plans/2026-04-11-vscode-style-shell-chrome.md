@@ -2,26 +2,27 @@
 
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
-**Goal:** 在不改求解器、诊断链、欢迎页主体内容和主题体系的前提下，把主工作台补成更像 VS Code 的全局壳层：顶部右侧主题选择器、最左侧 Activity Bar、以及左侧 Primary Sidebar。
+**Goal:** 在不改求解器、诊断链、欢迎页主体内容和主题体系的前提下，补齐 VS Code 风格全局壳层：顶部右侧主题选择器、最左侧 Activity Bar、以及左侧 Primary Sidebar。
 
-**Architecture:** 采用“全局壳层 + 中心视图切换”的实现方式。`AppShell` 负责三栏布局与活动模式状态，`EditorPane` 继续保留中心标签页和页面切换，`ThemeSelector` 复用现有 `settingsStore` 与 `APP_THEMES`。新的 Activity Bar 只驱动壳层视图，不触碰业务模型；Primary Sidebar 只展示当前工作台信息与页面结构，不把任何求解逻辑塞回布局层。
+**Architecture:** 采用全局壳层 + 中央视图切换的实现方式。`AppShell` 负责三列布局与 Activity 模式状态；`EditorPane` 保持中心标签页与页面切换，只添加 Theme Selector；Activity Bar 与 Primary Sidebar 只做壳层展示，不承担业务逻辑。
 
-**Tech Stack:** React 19, TypeScript, Zustand, Radix UI, Framer Motion, lucide-react, Tailwind CSS v4, Vitest, Playwright, Vite, Tauri
+**Tech Stack:** React 19, TypeScript, Zustand, Radix UI, lucide-react, Framer Motion, Tailwind CSS v4, Vitest, Playwright, Vite, Tauri
 
 ---
 
-## Task 1: Freeze the new shell chrome contract with failing tests
+### Task 1: 写出新的壳层与选择器测试（先红）
 
 **Files:**
 - Create: `src/app/AppShell.test.tsx`
 - Create: `src/app/ActivityBar.test.tsx`
+- Create: `src/app/PrimarySidebar.test.tsx`
 - Create: `src/app/ThemeSelector.test.tsx`
 - Modify: `src/features/editor/EditorPane.test.tsx`
 - Modify: `e2e/ide-chrome.spec.ts`
 
 **Step 1: Write the failing tests**
 
-Add assertions for the new global chrome:
+在测试中加入以下最小断言（静态 markup 即可）：
 
 ```ts
 expect(markup).toContain('activity-bar');
@@ -32,62 +33,66 @@ expect(markup).toContain('EXPLORER');
 expect(markup).toContain('STRUCTURE');
 ```
 
-In `EditorPane.test.tsx`, add one explicit assertion that the editor chrome now exposes the compact theme selector alongside the tab strip.
+在 `EditorPane.test.tsx` 中增加两条断言：
 
-In `e2e/ide-chrome.spec.ts`, add a smoke check that the top-right selector, Activity Bar, and Primary Sidebar are visible on first paint and stay visible after switching center views.
+- 主题选择器存在
+- FolderOpen 图标按钮不存在
 
-**Step 2: Run the tests to verify they fail**
+在 `e2e/ide-chrome.spec.ts` 中增加壳层可见性断言：
+
+- 首屏可见 Activity Bar、Primary Sidebar、Theme Selector
+- 切换到语法页后仍可见这些壳层
+
+**Step 2: Run test to verify it fails**
 
 Run:
 
 ```bash
-npx vitest run src/app/AppShell.test.tsx src/app/ActivityBar.test.tsx src/app/ThemeSelector.test.tsx src/features/editor/EditorPane.test.tsx
+npx vitest run src/app/AppShell.test.tsx src/app/ActivityBar.test.tsx src/app/PrimarySidebar.test.tsx src/app/ThemeSelector.test.tsx src/features/editor/EditorPane.test.tsx
 ```
 
-Expected: FAIL because the new shell chrome does not exist yet.
+Expected: FAIL because the new shell chrome is not implemented.
 
-**Step 3: Commit after implementation lands**
+**Step 3: Commit (after implementation passes)**
 
 ```bash
-git add src/app/AppShell.test.tsx src/app/ActivityBar.test.tsx src/app/ThemeSelector.test.tsx src/features/editor/EditorPane.test.tsx e2e/ide-chrome.spec.ts
-# commit only after the corresponding implementation task passes
+git add src/app/AppShell.test.tsx src/app/ActivityBar.test.tsx src/app/PrimarySidebar.test.tsx src/app/ThemeSelector.test.tsx src/features/editor/EditorPane.test.tsx e2e/ide-chrome.spec.ts
+git commit -m "test(shell): lock chrome contract"
 ```
 
 ---
 
-## Task 2: Add the compact theme selector to the editor chrome
+### Task 2: 实现 Theme Selector，并更新 EditorPane 右上角控制区
 
 **Files:**
 - Create: `src/app/ThemeSelector.tsx`
 - Modify: `src/features/editor/EditorPane.tsx`
-- Modify: `src/app/themeCatalog.ts` only if a tiny label helper is needed
+- Modify: `src/styles/base.css`
 - Modify: `src/app/ThemeSelector.test.tsx`
 
-**Step 1: Write the failing test**
+**Step 1: Write minimal implementation**
 
-Assert that the selector shows the active theme label in the compact `Palette: ... ▾` form and that clicking it exposes the registered theme list.
+创建 `ThemeSelector` 组件：
 
-**Step 2: Run the focused test to verify it fails**
+- 读取 `themeId` 与 `setThemeId`（`useSettingsStore`）
+- 从 `APP_THEMES` 找到当前 label
+- 使用 `DropdownMenu` 渲染下拉列表
+- 触发时显示 `Palette: {ThemeLabel} ▾`
 
-Run:
+在 `EditorPane` 中：
 
-```bash
-npx vitest run src/app/ThemeSelector.test.tsx src/features/editor/EditorPane.test.tsx
-```
+- 删除 FolderOpen 按钮
+- 将 `ThemeSelector` 放到 `Run` 左侧
 
-Expected: FAIL because the selector is not implemented yet.
+**Step 2: Add minimal CSS**
 
-**Step 3: Write the minimal implementation**
+为主题选择器补最小样式：
 
-Implement a compact dropdown using the existing theme registry:
+- 字体与 `.editor-tab-title` 对齐
+- hover 使用 `--overlay-weak`
+- 不添加显眼边框
 
-- Read `themeId` from `useSettingsStore`
-- Resolve the label from `APP_THEMES`
-- Call `setThemeId` on selection
-- Keep the button text visually aligned with the editor tab text
-- Keep hover subtle and borderless
-
-**Step 4: Run the focused test to verify it passes**
+**Step 3: Run tests**
 
 Run:
 
@@ -97,188 +102,140 @@ npx vitest run src/app/ThemeSelector.test.tsx src/features/editor/EditorPane.tes
 
 Expected: PASS.
 
-**Step 5: Commit**
+**Step 4: Commit**
 
 ```bash
-git add src/app/ThemeSelector.tsx src/features/editor/EditorPane.tsx src/app/ThemeSelector.test.tsx
- git commit -m "feat(shell): add compact theme selector"
+git add src/app/ThemeSelector.tsx src/features/editor/EditorPane.tsx src/styles/base.css src/app/ThemeSelector.test.tsx
+git commit -m "feat(shell): add compact theme selector"
 ```
 
 ---
 
-## Task 3: Add the Activity Bar and Primary Sidebar components
+### Task 3: 实现 Activity Bar
 
 **Files:**
 - Create: `src/app/ActivityBar.tsx`
-- Create: `src/app/PrimarySidebar.tsx`
 - Modify: `src/app/AppShell.tsx`
+- Modify: `src/styles/base.css`
 - Modify: `src/app/ActivityBar.test.tsx`
-- Create: `src/app/PrimarySidebar.test.tsx`
 
-**Step 1: Write the failing tests**
+**Step 1: Write minimal implementation**
 
-Assert that the Activity Bar renders the minimal icon set and active state, and that the sidebar renders two collapsible groups with the expected labels:
+- Activity Bar 使用 3 个图标按钮：`Folder` / `ListTree` / `Search`
+- `AppShell` 内维护 `activityMode` 本地状态
+- 选中态用左侧 2px 强调条
 
-```ts
-expect(markup).toContain('Explorer');
-expect(markup).toContain('Structure');
-expect(markup).toContain('EXPLORER');
-expect(markup).toContain('STRUCTURE');
-```
-
-**Step 2: Run the tests to verify they fail**
+**Step 2: Run tests**
 
 Run:
 
 ```bash
-npx vitest run src/app/ActivityBar.test.tsx src/app/PrimarySidebar.test.tsx src/app/AppShell.test.tsx
-```
-
-Expected: FAIL because the components and shell wiring do not exist yet.
-
-**Step 3: Write the minimal implementation**
-
-- Keep the Activity Bar as a narrow fixed column on the far left
-- Use local shell state in `AppShell` for the selected activity mode unless persistence proves necessary
-- Render the sidebar as a fixed-width panel with a 1px divider to the main workbench
-- Keep the sidebar content simple and deterministic:
-  - `EXPLORER`: files, recent files, sample entry points
-  - `STRUCTURE`: current model structure and center-view outline
-
-**Step 4: Run the tests to verify they pass**
-
-Run:
-
-```bash
-npx vitest run src/app/ActivityBar.test.tsx src/app/PrimarySidebar.test.tsx src/app/AppShell.test.tsx
+npx vitest run src/app/ActivityBar.test.tsx src/app/AppShell.test.tsx
 ```
 
 Expected: PASS.
 
-**Step 5: Commit**
+**Step 3: Commit**
 
 ```bash
-git add src/app/ActivityBar.tsx src/app/PrimarySidebar.tsx src/app/AppShell.tsx src/app/ActivityBar.test.tsx src/app/PrimarySidebar.test.tsx src/app/AppShell.test.tsx
- git commit -m "feat(shell): add activity bar and primary sidebar"
+git add src/app/ActivityBar.tsx src/app/AppShell.tsx src/styles/base.css src/app/ActivityBar.test.tsx
+git commit -m "feat(shell): add activity bar"
 ```
 
 ---
 
-## Task 4: Reflow the shell layout and keep the existing pages intact
+### Task 4: 实现 Primary Sidebar（EXPLORER + STRUCTURE）
+
+**Files:**
+- Create: `src/app/PrimarySidebar.tsx`
+- Modify: `src/app/AppShell.tsx`
+- Modify: `src/styles/base.css`
+- Modify: `src/app/PrimarySidebar.test.tsx`
+
+**Step 1: Write minimal implementation**
+
+- `EXPLORER`：
+  - 当前文件（`useWorkspaceStore.currentFileName`）
+  - 最近文件（`useWorkspaceStore.recentFiles`）
+  - 内置样例（`sampleDocuments`）
+- `STRUCTURE`：
+  - 如果 `centerView === 'editor'`：从 `editorContent` 用正则提取结构段落
+  - 其它中心视图：渲染固定的页面大纲列表
+- 两个区块支持折叠（`aria-expanded`）
+
+**Step 2: Run tests**
+
+Run:
+
+```bash
+npx vitest run src/app/PrimarySidebar.test.tsx src/app/AppShell.test.tsx
+```
+
+Expected: PASS.
+
+**Step 3: Commit**
+
+```bash
+git add src/app/PrimarySidebar.tsx src/app/AppShell.tsx src/styles/base.css src/app/PrimarySidebar.test.tsx
+git commit -m "feat(shell): add primary sidebar"
+```
+
+---
+
+### Task 5: 布局重排与 e2e 回归
 
 **Files:**
 - Modify: `src/app/AppShell.tsx`
 - Modify: `src/styles/base.css`
-- Modify: `src/app/AppShell.test.tsx`
 - Modify: `e2e/ide-chrome.spec.ts`
 
-**Step 1: Write the failing visual-contract assertions**
+**Step 1: Reflow the layout**
 
-Add tests that check the shell still keeps the current pages reachable:
+- `workbench-row` 改为三列：`48px 260px minmax(0, 1fr)`
+- `workspace-shell` 作为主内容区域放在第三列
 
-- welcome page still renders in the main workbench
-- architecture and syntax pages still switch normally
-- editor tabs still render normally
-- the new shell chrome does not hide the existing `Run` button or current tab strip
+**Step 2: Update e2e checks**
 
-**Step 2: Run the focused tests to verify they fail**
+- 确认首屏 `activity-bar` / `primary-sidebar` / `theme-selector` 存在
+- 切换中心视图后仍存在
+
+**Step 3: Run tests**
 
 Run:
 
 ```bash
 npx vitest run src/app/AppShell.test.tsx src/features/editor/EditorPane.test.tsx
-```
-
-Expected: FAIL while the layout is still the old one.
-
-**Step 3: Write the minimal implementation**
-
-Rework `AppShell` into a three-column grid without changing the central content behavior:
-
-- left: Activity Bar
-- middle: Primary Sidebar
-- right: existing workbench
-
-Then adjust `EditorPane` so the theme selector sits on the right side of the tab strip next to the current action buttons.
-
-**Step 4: Run the tests to verify they pass**
-
-Run:
-
-```bash
-npx vitest run src/app/AppShell.test.tsx src/features/editor/EditorPane.test.tsx e2e/ide-chrome.spec.ts
+npx playwright test e2e/ide-chrome.spec.ts
 ```
 
 Expected: PASS.
 
-**Step 5: Commit**
+**Step 4: Commit**
 
 ```bash
 git add src/app/AppShell.tsx src/styles/base.css e2e/ide-chrome.spec.ts
- git commit -m "refactor(shell): reflow vscode-style chrome"
+git commit -m "refactor(shell): reflow vscode chrome"
 ```
 
 ---
 
-## Task 5: Polish the shell chrome styles and verify the full app
+### Task 6: 全量验证
 
 **Files:**
-- Modify: `src/styles/base.css`
-- Modify: `src/app/ThemeSelector.test.tsx`
-- Modify: `src/app/ActivityBar.test.tsx`
-- Modify: `src/app/PrimarySidebar.test.tsx`
-- Modify: `e2e/ide-chrome.spec.ts`
+- No additional source files
 
-**Step 1: Write the final style assertions**
-
-Add checks for the final chrome feel:
-
-- narrow Activity Bar on the far left
-- Primary Sidebar separated by a low-contrast vertical line
-- theme selector hover feels like a tab, not a pill
-- no new borders, shadows, or card chrome on the selector
-
-**Step 2: Run the focused checks to verify they fail until styles land**
-
-Run:
-
-```bash
-npx vitest run src/app/ThemeSelector.test.tsx src/app/ActivityBar.test.tsx src/app/PrimarySidebar.test.tsx
-```
-
-Expected: FAIL until the CSS is complete.
-
-**Step 3: Write the minimal CSS pass**
-
-Update only theme-sensitive and shell-chrome-sensitive selectors. Do not alter spacing systems, fonts, or the main content hierarchy.
-
-**Step 4: Run the full verification**
+**Step 1: Run the full test suite**
 
 Run:
 
 ```bash
 npm test
 npm run build
-npx playwright test e2e/ide-chrome.spec.ts
 ```
 
-Expected: all pass.
+Expected: PASS.
 
-**Step 5: Commit**
-
-```bash
-git add src/styles/base.css src/app/ThemeSelector.test.tsx src/app/ActivityBar.test.tsx src/app/PrimarySidebar.test.tsx e2e/ide-chrome.spec.ts
- git commit -m "style(shell): polish vscode chrome"
-```
-
----
-
-## Task 6: Final review and handoff
-
-**Files:**
-- Review all files changed in Tasks 1-5
-
-**Step 1: Run a final diff sanity check**
+**Step 2: Final diff check**
 
 Run:
 
@@ -288,23 +245,3 @@ git diff --stat
 ```
 
 Expected: only shell chrome, selector, tests, and CSS changes.
-
-**Step 2: Optional UI smoke check**
-
-Run:
-
-```bash
-npm run dev
-```
-
-Manual check list:
-
-- Theme selector is visible on the top-right of the editor chrome
-- Activity Bar sits flush against the far left edge
-- Primary Sidebar shows `EXPLORER` and `STRUCTURE`
-- Welcome / architecture / syntax views still work
-- Run button remains visible and usable
-
-**Step 3: Final commit if needed**
-
-If earlier commits were squashed locally, create one final commit for the shell chrome work.
