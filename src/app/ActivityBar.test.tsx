@@ -9,8 +9,6 @@ describe('ActivityBar', () => {
     expect(markup).toContain('Explorer');
     expect(markup).toContain('Structure');
     expect(markup).toContain('Search');
-    expect(markup).toMatch(
-      /<[^>]*(?=[^>]*aria-label="Explorer")(?=[^>]*data-active="true")[^>]*>/,
-    );
+    expect(markup).toMatch(/<[^>]*aria-label="Explorer"[^>]*data-active="true"[^>]*>/);
   });
 });
