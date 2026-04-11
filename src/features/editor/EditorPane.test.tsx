@@ -162,6 +162,15 @@ describe('EditorPane', () => {
     expect(markup).toContain('editor-surface');
   });
 
+  it('surfaces the shell theme selector and removes the local import action', () => {
+    useWorkspaceStore.getState().setCenterView('editor');
+
+    const markup = renderToStaticMarkup(<EditorPane />);
+
+    expect(markup).toContain('theme-selector');
+    expect(markup).not.toContain('打开本地模型');
+  });
+
   it('renders a dedicated architecture overview tab instead of reusing the syntax page', () => {
     useWorkspaceStore.getState().setCenterView('architecture');
     expect(useWorkspaceStore.getState()).toMatchObject({
