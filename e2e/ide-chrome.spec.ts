@@ -39,11 +39,16 @@ test('renders the compact Chinese IDE chrome', async ({ page }) => {
   await expect(page.getByRole('button', { name: '帮助(H)', exact: true })).toBeVisible();
 
   await expect(page.getByRole('button', { name: 'Explorer', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Structure', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Structure', exact: true })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'EXPLORER', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'STRUCTURE', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Palette:/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'STRUCTURE', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /主题:/ })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Explorer', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'EXPLORER', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Explorer', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'EXPLORER', exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: '文件(F)', exact: true }).click();
   await expect(page.getByText('新建模型', { exact: true })).toBeVisible();
@@ -83,11 +88,11 @@ test('renders the compact Chinese IDE chrome', async ({ page }) => {
   await expect(page.getByRole('heading', { name: '语法速查', exact: true })).toBeVisible();
   await expect(page.locator('.syntax-math-formula .katex-display').first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Explorer', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Structure', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Structure', exact: true })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'EXPLORER', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'STRUCTURE', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Palette:/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'STRUCTURE', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /主题:/ })).toBeVisible();
   await page.getByRole('button', { name: '关闭标签页：语法速查', exact: true }).click();
   await expect(page.getByRole('heading', { name: '语法速查', exact: true })).toHaveCount(0);
 

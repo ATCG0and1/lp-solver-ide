@@ -166,9 +166,14 @@ describe('EditorPane', () => {
     useWorkspaceStore.getState().setCenterView('editor');
 
     const markup = renderToStaticMarkup(<EditorPane />);
+    const runIndex = markup.indexOf('run-button');
+    const themeIndex = markup.indexOf('theme-selector');
 
     expect(markup).toContain('theme-selector');
     expect(markup).not.toContain('打开本地模型');
+    expect(runIndex).toBeGreaterThan(-1);
+    expect(themeIndex).toBeGreaterThan(-1);
+    expect(runIndex).toBeLessThan(themeIndex);
   });
 
   it('renders a dedicated architecture overview tab instead of reusing the syntax page', () => {
