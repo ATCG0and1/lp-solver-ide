@@ -1,8 +1,9 @@
-import { FolderOpen, Play, X } from 'lucide-react';
+import { Play, X } from 'lucide-react';
 import { LayoutGroup, motion } from 'framer-motion';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { markStartupMetric } from '../../app/startupMetrics';
 import { useIdeCommands } from '../../app/useIdeCommands';
+import { ThemeSelector } from '../../app/ThemeSelector';
 import type { CenterView } from '../../stores/workspaceStore';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { scheduleNonCriticalTask } from './editorLoadScheduler';
@@ -34,7 +35,7 @@ export function EditorPane() {
   const openCenterTabs = useWorkspaceStore((state) => state.openCenterTabs);
   const setCenterView = useWorkspaceStore((state) => state.setCenterView);
   const closeCenterTab = useWorkspaceStore((state) => state.closeCenterTab);
-  const { openModel, runModel } = useIdeCommands();
+  const { runModel } = useIdeCommands();
   const [shouldLoadEditor, setShouldLoadEditor] = useState(false);
   const [shouldLoadDiagnostics, setShouldLoadDiagnostics] = useState(false);
 
@@ -131,17 +132,9 @@ export function EditorPane() {
               })}
             </div>
           </LayoutGroup>
-          {centerView === 'editor' ? (
-            <div className="panel-actions">
-              <button
-                aria-label="打开本地模型"
-                className="icon-button ui-pressable"
-                onClick={() => void openModel()}
-                title="打开本地模型"
-                type="button"
-              >
-                <FolderOpen size={14} />
-              </button>
+          <div className="panel-actions">
+            <ThemeSelector />
+            {centerView === 'editor' ? (
               <button
                 aria-label="运行当前模型"
                 className="run-button run-button-icon ui-pressable"
@@ -151,8 +144,8 @@ export function EditorPane() {
               >
                 <Play size={14} fill="currentColor" />
               </button>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
         </div>
       </div>
       <div className="editor-surface">

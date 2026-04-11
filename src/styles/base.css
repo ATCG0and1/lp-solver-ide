@@ -403,6 +403,34 @@ button {
   gap: 4px;
 }
 
+.theme-selector {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.theme-selector:hover {
+  background: var(--overlay-weak);
+  color: var(--text-main);
+}
+
+.theme-selector-label {
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.theme-selector-caret {
+  color: var(--text-soft);
+}
+
 .icon-button,
 .ghost-button,
 .run-button {
