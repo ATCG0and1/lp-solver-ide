@@ -227,6 +227,10 @@ button {
   overflow: hidden;
 }
 
+.primary-sidebar .panel-body {
+  align-content: start;
+}
+
 .primary-sidebar[data-collapsed='true'] {
   border-right-color: transparent;
   opacity: 0;
@@ -244,14 +248,16 @@ button {
 .activity-bar {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
   min-width: 48px;
+  padding-top: 6px;
   border-right: 1px solid var(--panel-border);
   background: var(--activity-bg);
 }
 
 .activity-bar-group {
   display: grid;
+  gap: 4px;
 }
 
 .activity-bar-group-bottom {
@@ -844,6 +850,12 @@ button {
 
 .explorer-empty {
   padding: 4px 0 4px 10px;
+}
+
+.tree-item-spacer {
+  width: 14px;
+  height: 14px;
+  display: inline-block;
 }
 
 .sidebar-search {

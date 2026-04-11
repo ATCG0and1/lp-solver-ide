@@ -15,74 +15,90 @@ interface ExplorerNode {
   children?: ExplorerNode[];
 }
 
+interface ExplorerEntry {
+  path: string;
+  meta?: string;
+  isCurrent?: boolean;
+  onOpen?: () => void;
+}
+
+const DEMO_PATHS = [
+  'references/README.md',
+  'samples/production-plan.lpi',
+  'samples/mix-problem.lpi',
+  'samples/infeasible-demo.lpi',
+  'src/app/ActivityBar.test.tsx',
+  'src/app/PrimarySidebar.tsx',
+  'src/styles/base.css',
+  'docs/plans/2026-03-27-current-core-features.md',
+  'e2e/ide-chrome.spec.ts',
+];
+
 export function ExplorerTree() {
   const currentFileName = useWorkspaceStore((state) => state.currentFileName);
   const currentFilePath = useWorkspaceStore((state) => state.currentFilePath);
   const recentFiles = useRecentFilesStore((state) => state.recentFiles);
   const hydrateRecentFiles = useRecentFilesStore((state) => state.hydrateRecentFiles);
   const { openModel, loadSample } = useIdeCommands();
-  const [expandedIds, setExpandedIds] = useState<string[]>([
-    'workspace-root',
-    'recent-root',
-    'samples-root',
-  ]);
+  const [expandedIds, setExpandedIds] = useState<string[]>([]);
 
   useEffect(() => {
     void hydrateRecentFiles();
   }, [hydrateRecentFiles]);
 
-  const tree = useMemo<ExplorerNode>(() => {
-    const recentNodes: ExplorerNode[] = recentFiles.map((file) => ({
-      id: `recent-${file.path}`,
-      label: file.name,
-      meta: file.path,
-      type: 'file',
-      onOpen: () => void openModel(file.path),
-      isCurrent: file.name === currentFileName,
-    }));
+  const tree = useMemo<ExplorerNode[]>(() => {
+    const entries: ExplorerEntry[] = [];
+    const normalizedCurrentPath = currentFilePath
+      ? normalizePath(currentFilePath)
+      : currentFileName;
 
-    const sampleNodes: ExplorerNode[] = sampleDocuments.map((sample) => ({
-      id: `sample-${sample.id}`,
-      label: sample.title,
-      meta: sample.fileName,
-      type: 'file',
-      onOpen: () => loadSample(sample.id),
-      isCurrent: sample.fileName === currentFileName,
-    }));
-
-    const rootChildren: ExplorerNode[] = [];
-
-    if (currentFileName) {
-      rootChildren.push({
-        id: 'current-file',
-        label: currentFileName,
+    if (normalizedCurrentPath) {
+      entries.push({
+        path: normalizedCurrentPath,
         meta: currentFilePath ?? undefined,
-        type: 'file',
         isCurrent: true,
       });
     }
 
-    rootChildren.push({
-      id: 'recent-root',
-      label: 'RECENT',
-      type: 'folder',
-      children: recentNodes,
-    });
+    for (const file of recentFiles) {
+      entries.push({
+        path: normalizePath(file.path),
+        meta: file.path,
+        isCurrent: file.name === currentFileName,
+        onOpen: () => void openModel(file.path),
+      });
+    }
 
-    rootChildren.push({
-      id: 'samples-root',
-      label: 'SAMPLES',
-      type: 'folder',
-      children: sampleNodes,
-    });
+    for (const sample of sampleDocuments) {
+      entries.push({
+        path: `samples/${sample.fileName}`,
+        meta: sample.fileName,
+        onOpen: () => loadSample(sample.id),
+        isCurrent: sample.fileName === currentFileName,
+      });
+    }
 
-    return {
-      id: 'workspace-root',
-      label: 'WORKSPACE',
-      type: 'folder',
-      children: rootChildren,
-    };
+    if (!currentFilePath && recentFiles.length === 0) {
+      DEMO_PATHS.forEach((path) => {
+        entries.push({ path });
+      });
+    }
+
+    const rootNodes: ExplorerNode[] = [];
+
+    for (const entry of entries) {
+      insertPath(rootNodes, entry.path, entry);
+    }
+
+    sortNodes(rootNodes);
+    return rootNodes;
   }, [currentFileName, currentFilePath, loadSample, openModel, recentFiles]);
+
+  useEffect(() => {
+    if (expandedIds.length === 0) {
+      setExpandedIds(['samples']);
+    }
+  }, [expandedIds.length]);
 
   const toggleFolder = (id: string) => {
     setExpandedIds((prev) =>
@@ -94,12 +110,15 @@ export function ExplorerTree() {
 
   return (
     <div className="explorer-tree" role="tree">
-      <TreeNode
-        depth={0}
-        isExpanded={isExpanded}
-        node={tree}
-        onToggle={toggleFolder}
-      />
+      {tree.map((node) => (
+        <TreeNode
+          depth={0}
+          isExpanded={isExpanded}
+          key={node.id}
+          node={node}
+          onToggle={toggleFolder}
+        />
+      ))}
     </div>
   );
 }
@@ -129,7 +148,7 @@ function TreeNode({
           }
           node.onOpen?.();
         }}
-        style={{ paddingLeft: 10 + depth * 14 }}
+        style={{ paddingLeft: 12 + depth * 14 }}
         type="button"
       >
         <span className="tree-item-leading">
@@ -139,7 +158,9 @@ function TreeNode({
             ) : (
               <ChevronRight size={14} />
             )
-          ) : null}
+          ) : (
+            <span className="tree-item-spacer" aria-hidden="true" />
+          )}
           {hasChildren ? <Folder size={14} /> : <FileText size={14} />}
           <span className="tree-item-title">{node.label}</span>
         </span>
@@ -157,11 +178,72 @@ function TreeNode({
             />
           ))
         ) : (
-          <div className="explorer-empty" style={{ paddingLeft: 24 + depth * 14 }}>
+          <div className="explorer-empty" style={{ paddingLeft: 26 + depth * 14 }}>
             <p className="empty-copy">暂无内容。</p>
           </div>
         )
       ) : null}
     </div>
   );
+}
+
+function normalizePath(path: string) {
+  const parts = path.split(/[\\/]/).filter(Boolean);
+  return parts.slice(-3).join('/');
+}
+
+function insertPath(nodes: ExplorerNode[], rawPath: string, entry: ExplorerEntry) {
+  const segments = rawPath.split('/').filter(Boolean);
+  if (segments.length === 0) {
+    return;
+  }
+
+  const [head, ...rest] = segments;
+  if (!head) {
+    return;
+  }
+
+  if (rest.length === 0) {
+    nodes.push({
+      id: entry.path,
+      label: head,
+      type: 'file',
+      meta: entry.meta,
+      isCurrent: entry.isCurrent,
+      onOpen: entry.onOpen,
+    });
+    return;
+  }
+
+  let folder = nodes.find((node) => node.type === 'folder' && node.label === head);
+  if (!folder) {
+    folder = {
+      id: head,
+      label: head,
+      type: 'folder',
+      children: [],
+    };
+    nodes.push(folder);
+  }
+
+  if (!folder.children) {
+    folder.children = [];
+  }
+
+  insertPath(folder.children, rest.join('/'), entry);
+}
+
+function sortNodes(nodes: ExplorerNode[]) {
+  nodes.sort((a, b) => {
+    if (a.type !== b.type) {
+      return a.type === 'folder' ? -1 : 1;
+    }
+    return a.label.localeCompare(b.label, 'zh-CN');
+  });
+
+  nodes.forEach((node) => {
+    if (node.children) {
+      sortNodes(node.children);
+    }
+  });
 }
