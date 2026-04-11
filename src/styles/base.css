@@ -209,9 +209,17 @@ button {
 
 .workbench-row {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
+  grid-template-columns: 48px 260px minmax(0, 1fr);
   height: 100%;
   min-height: 0;
+}
+
+.primary-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-right: 1px solid var(--panel-border);
+  background: var(--editor-bg);
 }
 
 .workspace-main {

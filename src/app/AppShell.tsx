@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { LayoutDashboard } from 'lucide-react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
+import { ActivityBar, type ActivityMode } from './ActivityBar';
 import { MenuBar } from './MenuBar';
 import { EditorPane } from '../features/editor/EditorPane';
 import { StatusBar } from './StatusBar';
@@ -37,6 +38,7 @@ export function AppShell() {
   const solveStatus = useRunStore((state) => state.solveStatus);
   const [shouldLoadResultPane, setShouldLoadResultPane] = useState(false);
   const [shouldLoadBottomPanel, setShouldLoadBottomPanel] = useState(false);
+  const [activityMode, setActivityMode] = useState<ActivityMode>('explorer');
   const shellSettledRef = useRef(false);
   const shouldHydrateDeferredChrome = shouldHydrateDeferredPane({
     centerView,
@@ -94,41 +96,51 @@ export function AppShell() {
       {themeId === 'aether-aurora' && <EtherealSnow />}
       <MenuBar />
       <div className="workspace-shell workspace-shell-static">
-        {isBottomPaneVisible ? (
-          <Group className="min-h-0 min-w-0" orientation="vertical">
-            <Panel className="workspace-main" defaultSize={73} minSize={48}>
-              <WorkbenchMain
-                isResultPaneVisible={isResultPaneVisible}
-                shouldHydrateDeferredChrome={shouldHydrateDeferredChrome}
-                shouldLoadResultPane={shouldLoadResultPane}
-              />
-            </Panel>
-            <Separator className="resize-handle resize-handle-row" />
-            <Panel defaultSize={27} minSize={18} className="workspace-main border-t border-panel-border">
-              {shouldLoadBottomPanel ? (
-                <Suspense fallback={<PanelLoadingFrame message="正在加载底部面板..." />}>
-                  <LazyBottomPanel />
-                </Suspense>
-              ) : (
-                <BottomPanelPlaceholder
-                  message={
-                    shouldHydrateDeferredChrome
-                      ? '正在准备底部面板...'
-                      : '欢迎页阶段暂不加载底部工作台。进入编辑器后再激活。'
-                  }
+        <div className="workbench-row">
+          <ActivityBar activeMode={activityMode} onChange={setActivityMode} />
+          <div className="primary-sidebar" aria-label="Primary Sidebar" />
+          <div className="workspace-main">
+            {isBottomPaneVisible ? (
+              <Group className="min-h-0 min-w-0" orientation="vertical">
+                <Panel className="workspace-main" defaultSize={73} minSize={48}>
+                  <WorkbenchMain
+                    isResultPaneVisible={isResultPaneVisible}
+                    shouldHydrateDeferredChrome={shouldHydrateDeferredChrome}
+                    shouldLoadResultPane={shouldLoadResultPane}
+                  />
+                </Panel>
+                <Separator className="resize-handle resize-handle-row" />
+                <Panel
+                  defaultSize={27}
+                  minSize={18}
+                  className="workspace-main border-t border-panel-border"
+                >
+                  {shouldLoadBottomPanel ? (
+                    <Suspense fallback={<PanelLoadingFrame message="正在加载底部面板..." />}>
+                      <LazyBottomPanel />
+                    </Suspense>
+                  ) : (
+                    <BottomPanelPlaceholder
+                      message={
+                        shouldHydrateDeferredChrome
+                          ? '正在准备底部面板...'
+                          : '欢迎页阶段暂不加载底部工作台。进入编辑器后再激活。'
+                      }
+                    />
+                  )}
+                </Panel>
+              </Group>
+            ) : (
+              <div className="workspace-main workspace-main-single">
+                <WorkbenchMain
+                  isResultPaneVisible={isResultPaneVisible}
+                  shouldHydrateDeferredChrome={shouldHydrateDeferredChrome}
+                  shouldLoadResultPane={shouldLoadResultPane}
                 />
-              )}
-            </Panel>
-          </Group>
-        ) : (
-          <div className="workspace-main workspace-main-single">
-            <WorkbenchMain
-              isResultPaneVisible={isResultPaneVisible}
-              shouldHydrateDeferredChrome={shouldHydrateDeferredChrome}
-              shouldLoadResultPane={shouldLoadResultPane}
-            />
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
       <StatusBar />
     </div>
