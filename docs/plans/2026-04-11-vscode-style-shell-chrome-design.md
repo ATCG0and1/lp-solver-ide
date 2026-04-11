@@ -1,138 +1,65 @@
-# VS Code-Style Shell Chrome Design (Final)
+# VS Code-Style Shell Chrome Design (Revised)
 
-**Goal:** 在不改求解核心、欢迎页内容与现有主题体系的前提下，新增一套更像 VS Code 的全局壳层：顶部右侧主题选择器、最左侧 Activity Bar、以及左侧 Primary Sidebar。
+**Goal:** 把左侧改成真正的 VS Code 风格 Explorer：树形文件结构、可折叠侧边栏、可用的点击行为；移除 Structure 区域；主题切换按钮放在右上角并做成 VS Code 风格的胶囊下拉。
 
 **Non-goals:**
 
-- 不改求解器/解析器/诊断链/文件 IO
-- 不改欢迎页、语法页、架构页的主体文案与结构
-- 不改现有主题 id、存储键与颜色体系
-- 不引入多窗口或侧栏拖拽配置
+- 不改求解器、解析器、诊断链、文件 IO
+- 不改欢迎页、语法页、架构页的主体内容
+- 不引入多窗口或复杂工程管理
 
 **Final Decisions:**
 
-- Activity Bar、Primary Sidebar、Theme Selector 在所有中心视图下可见（欢迎/语法/架构/编辑器）。
-- Activity Bar 仅驱动壳层切换，不承载业务功能。
-- Primary Sidebar 固定包含 `EXPLORER` 与 `STRUCTURE` 两个可折叠区块。
-- 主题选择器放置在编辑器标签栏右侧，保留 Run，移除 FolderOpen 图标。
+- Activity Bar 只保留 **Explorer** 与 **Search**（移除 Structure）。
+- Primary Sidebar 只展示 **Explorer**，不再展示 Structure。
+- 侧边栏支持**折叠**：点击当前激活的 Activity Bar 图标时切换折叠状态。
+- Explorer 必须是 VS Code 风格树形结构（文件夹/文件可折叠）。
+- 主题切换按钮放在**右上角**（编辑器标签栏右侧区域），按钮样式与 VS Code 类似：左侧 palette 图标 + 主题名 + 下拉箭头，**不再显示 “Palette:” 前缀**。
 
 ---
 
-## 全局壳层布局
+## 布局与行为
 
-### 顶层框架
+### 左侧壳层
 
-- 顶部：`MenuBar`（34px）保持不变。
-- 中部：`workbench-row` 三列布局。
-- 底部：`StatusBar`（24px）保持不变。
+- **Activity Bar**：48px，图标按钮仅 Explorer 与 Search。
+- **Primary Sidebar**：默认 260px；折叠时宽度为 0，不占布局。
+- 折叠逻辑：
+  - 点击当前激活图标 → 切换折叠
+  - 点击未激活图标 → 切换模式并自动展开
 
-### workbench-row 三列
+### Explorer 文件树
 
-1. **Activity Bar**：固定 48px 宽，紧贴窗口最左侧。
-2. **Primary Sidebar**：固定 260px 宽，背景与编辑区一致，只用 1px 低对比度竖线分隔。
-3. **Main Workbench**：保持现有 `workspace-shell` 结构，继续承载欢迎页/语法页/架构页/编辑器。
+- 使用树形结构展示：
+  - **Workspace Root**（虚拟根）
+  - **Recent**（最近打开，来自 recentFiles）
+  - **Samples**（内置样例）
+  - **Current File**（当前文件）
+- 文件节点点击行为：
+  - Recent：调用 `openModel(path)`
+  - Samples：调用 `loadSample(sampleId)`
+  - Current File：仅高亮，无额外动作
+- 树节点支持折叠/展开。
 
-> 这三列只改变壳层，不改变中心内容结构与逻辑。
+### Search 模式
 
----
+- Activity Bar 切到 Search 时，Primary Sidebar 显示轻量搜索面板（输入框 + 占位结果区）。
+- 暂不实现真正搜索，只提供 UI 和交互反馈，避免“按钮无效”。
 
-## 顶部右侧主题选择器（Top Right Controls）
+### 主题切换按钮
 
-**位置**：放在编辑器标签栏右侧，与 Run 按钮同一行。将 FolderOpen 图标移除，主题选择器放在 Run 左侧。
-
-**外观**：
-
-- 文本与 `.editor-tab-title` 同字号/颜色
-- 显示 `Palette: {ThemeLabel} ▾`
-- hover 只出现轻微背景变化，不加突兀边框或阴影
-
-**交互**：
-
-- 使用 `APP_THEMES` 提供选项
-- 通过 `setThemeId` 切换主题
-- 保持和 `settingsStore.themeId` 同步
-
----
-
-## Activity Bar
-
-**图标与语义（仅三个）**：
-
-- Explorer：`Folder`
-- Structure：`ListTree`
-- Search：`Search`
-
-**行为**：
-
-- 点击切换壳层模式，不影响中心视图内容
-- 选中态显示左侧 2px 强调条
-- hover 仅加轻微背景色
-
-**排版**：
-
-- 垂直排列，顶部对齐
-- 按钮尺寸 48x48
-- 图标 18px 左右，线框风格
-
----
-
-## Primary Sidebar
-
-**布局**：
-
-- 宽度 260px
-- 背景色使用 `--editor-bg`
-- 与主编辑区之间用 `1px` 竖线分隔（`--panel-border`）
-- 标题使用小型大写风格，与现有无衬线体系一致
-
-**两个固定区块**：
-
-### EXPLORER（文件树）
-
-- 顶部显示当前文件
-- 显示最近文件（来自 `useWorkspaceStore.recentFiles`）
-- 显示内置样例列表（来自 `sampleDocuments`）
-- 以轻量树形列表表现，不引入真实多文件工程
-
-### STRUCTURE（模型结构大纲）
-
-- 如果中心视图是 `editor`：
-  - 从 `editorContent` 里用轻量正则提取 `MODEL / SETS / DATA / END` 等结构段落
-  - 显示为简洁的结构列表
-- 如果中心视图是 `welcome / architecture / syntax`：
-  - 使用固定的页面大纲列表（来自 `welcomeContent`、`architectureContent`，以及语法页的静态标题列表）
-  - 只作为导航提示，不引入新交互
-
-**折叠行为**：
-
-- 每个区块都有可折叠 header（`aria-expanded`）
-- 默认展开，两块状态独立
-
----
-
-## 状态与数据流
-
-- `AppShell` 内部维护 `activityMode = 'explorer' | 'structure' | 'search'`（本地状态，不持久化）。
-- `PrimarySidebar` 接收 `activityMode` 与 `centerView`。
-- 主题切换继续使用 `settingsStore.themeId` → `ThemeProvider` → `themeEngine`。
-- 不新增全局 store，不引入新路由。
-
----
-
-## 样式约束
-
-- 仅使用 CSS 变量，不在 TSX 中硬编码颜色
-- 字体、间距继承现有系统，不引入新字体栈
-- Theme Selector 视觉贴近标签页文本，不做胶囊或按钮化
-- Activity Bar 与 Sidebar 不制造新层级阴影
+- 放在编辑器标签栏右上角，与 Run 同排，**位于 Run 右侧**。
+- 显示主题名称，无 `Palette:` 前缀。
+- 视觉：胶囊、微妙背景、线框图标、轻微 hover。
+- 交互：使用现有 `APP_THEMES` 与 `setThemeId`。
 
 ---
 
 ## 验收标准
 
-- 顶部右侧主题选择器在所有中心视图下可见
-- Activity Bar 贴左边缘贯穿上下
-- Primary Sidebar 与主编辑区间仅有 1px 低对比分隔线
-- 欢迎/语法/架构/编辑器仍能正常切换
-- FolderOpen 图标消失，Run 按钮仍可用
-- UI 观感更接近桌面版 VS Code，且不侵入现有业务逻辑
+- Explorer 是树形结构，支持折叠，点击文件能触发打开/载入样例。
+- 侧边栏可折叠（点击当前 Activity 图标）。
+- Activity Bar 仅 Explorer 与 Search。
+- Structure 完全移除。
+- 主题切换按钮在右上角，样式与图示一致。
+- “按钮无效”问题消失（按钮有可见交互结果）。

@@ -1,98 +1,149 @@
-# VS Code-Style Shell Chrome Implementation Plan
+# VS Code-Style Shell Chrome Implementation Plan (Revised)
 
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
-**Goal:** 在不改求解器、诊断链、欢迎页主体内容和主题体系的前提下，补齐 VS Code 风格全局壳层：顶部右侧主题选择器、最左侧 Activity Bar、以及左侧 Primary Sidebar。
+**Goal:** 实现真正的 VS Code 风格 Explorer 文件树、可折叠侧边栏、可用的点击行为；移除 Structure；主题切换按钮放在右上角并改成 VS Code 胶囊样式。
 
-**Architecture:** 采用全局壳层 + 中央视图切换的实现方式。`AppShell` 负责三列布局与 Activity 模式状态；`EditorPane` 保持中心标签页与页面切换，只添加 Theme Selector；Activity Bar 与 Primary Sidebar 只做壳层展示，不承担业务逻辑。
+**Architecture:** Activity Bar 仅保留 Explorer/Search，Primary Sidebar 只展示 Explorer 或 Search 面板。Explorer 用树形结构聚合当前文件、最近文件与样例文件。点击行为对接 `useIdeCommands`。侧边栏折叠由 AppShell 控制，点击当前 Activity 图标切换折叠。
 
-**Tech Stack:** React 19, TypeScript, Zustand, Radix UI, lucide-react, Framer Motion, Tailwind CSS v4, Vitest, Playwright, Vite, Tauri
+**Tech Stack:** React 19, TypeScript, Zustand, lucide-react, Radix UI, Tailwind CSS v4, Vitest, Playwright
 
 ---
 
-### Task 1: 写出新的壳层与选择器测试（先红）
+### Task 1: 先写测试（红）
 
 **Files:**
-- Create: `src/app/AppShell.test.tsx`
-- Create: `src/app/ActivityBar.test.tsx`
-- Create: `src/app/PrimarySidebar.test.tsx`
-- Create: `src/app/ThemeSelector.test.tsx`
+- Modify: `src/app/ActivityBar.test.tsx`
+- Modify: `src/app/PrimarySidebar.test.tsx`
+- Modify: `src/app/ThemeSelector.test.tsx`
 - Modify: `src/features/editor/EditorPane.test.tsx`
 - Modify: `e2e/ide-chrome.spec.ts`
 
-**Step 1: Write the failing tests**
+**Step 1: Update failing tests to new contract**
 
-在测试中加入以下最小断言（静态 markup 即可）：
+- Activity Bar 只包含 Explorer/Search（移除 Structure）。
+- Primary Sidebar 只存在 EXPLORER，且支持折叠状态 data 属性。
+- Theme selector 文案不再包含 `Palette:`，但有 `aria-label="主题: {label}"`。
+- EditorPane 右上角顺序：Run → ThemeSelector（ThemeSelector 在右侧）。
+- e2e：
+  - Explorer/Search 按钮可见
+  - Sidebar 可折叠（点击 Explorer 两次后侧栏隐藏）
+  - 主题按钮在右上角，名称与当前主题一致
 
-```ts
-expect(markup).toContain('activity-bar');
-expect(markup).toContain('primary-sidebar');
-expect(markup).toContain('theme-selector');
-expect(markup).toContain('Palette:');
-expect(markup).toContain('EXPLORER');
-expect(markup).toContain('STRUCTURE');
-```
-
-在 `EditorPane.test.tsx` 中增加两条断言：
-
-- 主题选择器存在
-- FolderOpen 图标按钮不存在
-
-在 `e2e/ide-chrome.spec.ts` 中增加壳层可见性断言：
-
-- 首屏可见 Activity Bar、Primary Sidebar、Theme Selector
-- 切换到语法页后仍可见这些壳层
-
-**Step 2: Run test to verify it fails**
+**Step 2: Run tests to verify they fail**
 
 Run:
 
 ```bash
-npx vitest run src/app/AppShell.test.tsx src/app/ActivityBar.test.tsx src/app/PrimarySidebar.test.tsx src/app/ThemeSelector.test.tsx src/features/editor/EditorPane.test.tsx
+npx vitest run src/app/ActivityBar.test.tsx src/app/PrimarySidebar.test.tsx src/app/ThemeSelector.test.tsx src/features/editor/EditorPane.test.tsx
 ```
 
-Expected: FAIL because the new shell chrome is not implemented.
-
-**Step 3: Commit (after implementation passes)**
-
-```bash
-git add src/app/AppShell.test.tsx src/app/ActivityBar.test.tsx src/app/PrimarySidebar.test.tsx src/app/ThemeSelector.test.tsx src/features/editor/EditorPane.test.tsx e2e/ide-chrome.spec.ts
-git commit -m "test(shell): lock chrome contract"
-```
+Expected: FAIL because new behaviors are not implemented.
 
 ---
 
-### Task 2: 实现 Theme Selector，并更新 EditorPane 右上角控制区
+### Task 2: Activity Bar 与侧边栏折叠逻辑
 
 **Files:**
-- Create: `src/app/ThemeSelector.tsx`
+- Modify: `src/app/ActivityBar.tsx`
+- Modify: `src/app/AppShell.tsx`
+- Modify: `src/styles/base.css`
+
+**Step 1: Implement collapse behavior**
+
+- Activity Bar 只渲染 Explorer/Search。
+- 点击当前激活图标切换 `isSidebarCollapsed`。
+- 点击未激活图标切换模式并自动展开。
+
+**Step 2: Apply layout changes**
+
+- `workbench-row[data-sidebar-collapsed='true']` → 中间列宽度 0。
+- Primary Sidebar 在折叠时隐藏内容与边框。
+
+**Step 3: Run tests**
+
+Run:
+
+```bash
+npx vitest run src/app/ActivityBar.test.tsx src/app/AppShell.test.tsx
+```
+
+Expected: PASS for Activity Bar & AppShell tests.
+
+---
+
+### Task 3: VS Code 风格 Explorer 文件树
+
+**Files:**
+- Modify: `src/app/PrimarySidebar.tsx`
+- Create: `src/app/ExplorerTree.tsx`
+- Modify: `src/styles/base.css`
+
+**Step 1: Build tree data**
+
+- 根节点：`WORKSPACE`
+- 子节点：`Recent`（recentFiles）、`Samples`（sampleDocuments）、`Current File`
+- Recent 点击 → `openModel(path)`
+- Samples 点击 → `loadSample(sampleId)`
+- Current File → 高亮，不触发动作
+
+**Step 2: Render tree**
+
+- Folder/leaf 节点可折叠
+- 采用 VS Code 风格缩进与箭头
+- 高亮当前文件
+
+**Step 3: Run tests**
+
+Run:
+
+```bash
+npx vitest run src/app/PrimarySidebar.test.tsx
+```
+
+Expected: PASS.
+
+---
+
+### Task 4: Search 模式面板
+
+**Files:**
+- Modify: `src/app/PrimarySidebar.tsx`
+- Modify: `src/styles/base.css`
+
+**Step 1: Add search panel**
+
+- 当 `activityMode === 'search'`：显示搜索输入框 + 空结果占位文案。
+- 输入框使用现有 UI 字体与颜色系统。
+
+**Step 2: Run tests**
+
+Run:
+
+```bash
+npx vitest run src/app/PrimarySidebar.test.tsx
+```
+
+Expected: PASS.
+
+---
+
+### Task 5: 主题按钮放到右上角并改成 VS Code 样式
+
+**Files:**
+- Modify: `src/app/ThemeSelector.tsx`
 - Modify: `src/features/editor/EditorPane.tsx`
 - Modify: `src/styles/base.css`
 - Modify: `src/app/ThemeSelector.test.tsx`
 
-**Step 1: Write minimal implementation**
+**Step 1: Update UI**
 
-创建 `ThemeSelector` 组件：
+- 去掉 `Palette:` 前缀
+- 加 palette 图标与胶囊背景
+- Run 按钮在左、主题按钮在右
+- `aria-label="主题: {label}"`
 
-- 读取 `themeId` 与 `setThemeId`（`useSettingsStore`）
-- 从 `APP_THEMES` 找到当前 label
-- 使用 `DropdownMenu` 渲染下拉列表
-- 触发时显示 `Palette: {ThemeLabel} ▾`
-
-在 `EditorPane` 中：
-
-- 删除 FolderOpen 按钮
-- 将 `ThemeSelector` 放到 `Run` 左侧
-
-**Step 2: Add minimal CSS**
-
-为主题选择器补最小样式：
-
-- 字体与 `.editor-tab-title` 对齐
-- hover 使用 `--overlay-weak`
-- 不添加显眼边框
-
-**Step 3: Run tests**
+**Step 2: Run tests**
 
 Run:
 
@@ -102,146 +153,27 @@ npx vitest run src/app/ThemeSelector.test.tsx src/features/editor/EditorPane.tes
 
 Expected: PASS.
 
-**Step 4: Commit**
-
-```bash
-git add src/app/ThemeSelector.tsx src/features/editor/EditorPane.tsx src/styles/base.css src/app/ThemeSelector.test.tsx
-git commit -m "feat(shell): add compact theme selector"
-```
-
 ---
 
-### Task 3: 实现 Activity Bar
+### Task 6: e2e 与全量验证
 
 **Files:**
-- Create: `src/app/ActivityBar.tsx`
-- Modify: `src/app/AppShell.tsx`
-- Modify: `src/styles/base.css`
-- Modify: `src/app/ActivityBar.test.tsx`
-
-**Step 1: Write minimal implementation**
-
-- Activity Bar 使用 3 个图标按钮：`Folder` / `ListTree` / `Search`
-- `AppShell` 内维护 `activityMode` 本地状态
-- 选中态用左侧 2px 强调条
-
-**Step 2: Run tests**
-
-Run:
-
-```bash
-npx vitest run src/app/ActivityBar.test.tsx src/app/AppShell.test.tsx
-```
-
-Expected: PASS.
-
-**Step 3: Commit**
-
-```bash
-git add src/app/ActivityBar.tsx src/app/AppShell.tsx src/styles/base.css src/app/ActivityBar.test.tsx
-git commit -m "feat(shell): add activity bar"
-```
-
----
-
-### Task 4: 实现 Primary Sidebar（EXPLORER + STRUCTURE）
-
-**Files:**
-- Create: `src/app/PrimarySidebar.tsx`
-- Modify: `src/app/AppShell.tsx`
-- Modify: `src/styles/base.css`
-- Modify: `src/app/PrimarySidebar.test.tsx`
-
-**Step 1: Write minimal implementation**
-
-- `EXPLORER`：
-  - 当前文件（`useWorkspaceStore.currentFileName`）
-  - 最近文件（`useWorkspaceStore.recentFiles`）
-  - 内置样例（`sampleDocuments`）
-- `STRUCTURE`：
-  - 如果 `centerView === 'editor'`：从 `editorContent` 用正则提取结构段落
-  - 其它中心视图：渲染固定的页面大纲列表
-- 两个区块支持折叠（`aria-expanded`）
-
-**Step 2: Run tests**
-
-Run:
-
-```bash
-npx vitest run src/app/PrimarySidebar.test.tsx src/app/AppShell.test.tsx
-```
-
-Expected: PASS.
-
-**Step 3: Commit**
-
-```bash
-git add src/app/PrimarySidebar.tsx src/app/AppShell.tsx src/styles/base.css src/app/PrimarySidebar.test.tsx
-git commit -m "feat(shell): add primary sidebar"
-```
-
----
-
-### Task 5: 布局重排与 e2e 回归
-
-**Files:**
-- Modify: `src/app/AppShell.tsx`
-- Modify: `src/styles/base.css`
 - Modify: `e2e/ide-chrome.spec.ts`
 
-**Step 1: Reflow the layout**
+**Step 1: Update e2e expectations**
 
-- `workbench-row` 改为三列：`48px 260px minmax(0, 1fr)`
-- `workspace-shell` 作为主内容区域放在第三列
+- Explorer/Search 可见
+- Sidebar 折叠与展开可见
+- 主题按钮右上角可见且文本正确
 
-**Step 2: Update e2e checks**
-
-- 确认首屏 `activity-bar` / `primary-sidebar` / `theme-selector` 存在
-- 切换中心视图后仍存在
-
-**Step 3: Run tests**
+**Step 2: Run verification**
 
 Run:
 
 ```bash
-npx vitest run src/app/AppShell.test.tsx src/features/editor/EditorPane.test.tsx
 npx playwright test e2e/ide-chrome.spec.ts
-```
-
-Expected: PASS.
-
-**Step 4: Commit**
-
-```bash
-git add src/app/AppShell.tsx src/styles/base.css e2e/ide-chrome.spec.ts
-git commit -m "refactor(shell): reflow vscode chrome"
-```
-
----
-
-### Task 6: 全量验证
-
-**Files:**
-- No additional source files
-
-**Step 1: Run the full test suite**
-
-Run:
-
-```bash
 npm test
 npm run build
 ```
 
-Expected: PASS.
-
-**Step 2: Final diff check**
-
-Run:
-
-```bash
-git status --short
-git diff --stat
-```
-
-Expected: only shell chrome, selector, tests, and CSS changes.
+Expected: all pass.
