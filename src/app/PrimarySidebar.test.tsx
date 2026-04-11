@@ -4,7 +4,7 @@ import { PrimarySidebar } from './PrimarySidebar';
 
 describe('PrimarySidebar', () => {
   it('includes Explorer and Structure headings', () => {
-    const markup = renderToStaticMarkup(<PrimarySidebar />);
+    const markup = renderToStaticMarkup(<PrimarySidebar activityMode="explorer" />);
 
     expect(markup).toContain('EXPLORER');
     expect(markup).toContain('STRUCTURE');

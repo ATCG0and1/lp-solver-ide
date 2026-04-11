@@ -4,7 +4,9 @@ import { ActivityBar } from './ActivityBar';
 
 describe('ActivityBar', () => {
   it('renders Explorer/Structure/Search entries and highlights the active mode', () => {
-    const markup = renderToStaticMarkup(<ActivityBar activeMode="explorer" />);
+    const markup = renderToStaticMarkup(
+      <ActivityBar activeMode="explorer" onChange={() => {}} />,
+    );
 
     expect(markup).toContain('Explorer');
     expect(markup).toContain('Structure');
