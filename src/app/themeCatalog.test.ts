@@ -18,6 +18,26 @@ describe('themeCatalog', () => {
     ]);
   });
 
+  it('exposes the renamed theme labels and token-driven swatches', () => {
+    expect(APP_THEMES.map((theme) => theme.label)).toEqual([
+      'Gruvbox Material Dark Hard',
+      'Catppuccin Latte',
+      'Tokyo Night',
+      'GitHub Light',
+      'Rosé Pine Moon',
+    ]);
+
+    expect(APP_THEMES.every((theme) => theme.previewSwatches[0] === theme.tokens.appBg)).toBe(
+      true,
+    );
+    expect(
+      APP_THEMES.every((theme) => theme.previewSwatches[1] === theme.tokens.panelBg),
+    ).toBe(true);
+    expect(APP_THEMES.every((theme) => theme.previewSwatches[2] === theme.tokens.accent)).toBe(
+      true,
+    );
+  });
+
   it('keeps theme ids unique and resolvable', () => {
     const themeIds = APP_THEMES.map((theme) => theme.id);
     expect(new Set(themeIds).size).toBe(themeIds.length);

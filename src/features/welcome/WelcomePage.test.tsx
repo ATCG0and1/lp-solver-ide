@@ -36,6 +36,7 @@ describe('WelcomePage', () => {
 
     expect(markup).toContain('外观与主题');
     expect(markup).toContain('data-active="true"');
+    expect(markup).not.toContain('God Tier');
 
     for (const theme of APP_THEMES) {
       expect(markup).toContain(theme.label);

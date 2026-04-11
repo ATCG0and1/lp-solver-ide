@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, FileText, Folder } from 'lucide-react';
 import { useIdeCommands } from './useIdeCommands';
 import { useRecentFilesStore } from '../features/files/recentFilesStore';
 import { sampleDocuments } from '../features/files/sampleDocuments';
+import { useLayoutStore } from '../stores/layoutStore';
 import { useWorkspaceStore } from '../stores/workspaceStore';
 
 interface ExplorerNode {
@@ -22,17 +23,38 @@ interface ExplorerEntry {
   onOpen?: () => void;
 }
 
-const DEMO_PATHS = [
-  'references/README.md',
-  'samples/production-plan.lpi',
-  'samples/mix-problem.lpi',
-  'samples/infeasible-demo.lpi',
-  'src/app/ActivityBar.test.tsx',
-  'src/app/PrimarySidebar.tsx',
-  'src/styles/base.css',
-  'docs/plans/2026-03-27-current-core-features.md',
-  'e2e/ide-chrome.spec.ts',
+const WORKSPACE_EXCLUDE_PREFIXES = [
+  '/node_modules/',
+  '/dist/',
+  '/.git/',
+  '/.vscode/',
+  '/.idea/',
+  '/.worktrees/',
+  '/src-tauri/target/',
 ];
+
+const WORKSPACE_TEXT_EXTENSIONS = new Set([
+  '.md',
+  '.txt',
+  '.lpi',
+  '.ts',
+  '.tsx',
+  '.js',
+  '.jsx',
+  '.json',
+  '.css',
+  '.html',
+  '.yml',
+  '.yaml',
+  '.toml',
+  '.ini',
+  '.csv',
+  '.xml',
+  '.svg',
+]);
+
+const WORKSPACE_LOADERS = getWorkspaceLoaders();
+const WORKSPACE_PATHS = Array.from(WORKSPACE_LOADERS.keys());
 
 export function ExplorerTree() {
   const currentFileName = useWorkspaceStore((state) => state.currentFileName);
@@ -40,28 +62,63 @@ export function ExplorerTree() {
   const recentFiles = useRecentFilesStore((state) => state.recentFiles);
   const hydrateRecentFiles = useRecentFilesStore((state) => state.hydrateRecentFiles);
   const { openModel, loadSample } = useIdeCommands();
-  const [expandedIds, setExpandedIds] = useState<string[]>([]);
+  const [expandedIds, setExpandedIds] = useState<string[]>(() => ['samples']);
 
   useEffect(() => {
     void hydrateRecentFiles();
   }, [hydrateRecentFiles]);
 
+  const openWorkspaceFile = useCallback(async (path: string, loader: () => Promise<string>) => {
+    try {
+      const content = await loader();
+      useWorkspaceStore.getState().replaceDocument({
+        content,
+        fileName: path.split('/').at(-1) ?? path,
+        filePath: path,
+      });
+      useLayoutStore.getState().showBottomPanel('problems');
+    } catch (error) {
+      console.error('读取工作区文件失败。', error);
+    }
+  }, []);
+
   const tree = useMemo<ExplorerNode[]>(() => {
-    const entries: ExplorerEntry[] = [];
+    const entries = new Map<string, ExplorerEntry>();
     const normalizedCurrentPath = currentFilePath
       ? normalizePath(currentFilePath)
       : currentFileName;
 
-    if (normalizedCurrentPath) {
-      entries.push({
-        path: normalizedCurrentPath,
-        meta: currentFilePath ?? undefined,
-        isCurrent: true,
+    const upsertEntry = (entry: ExplorerEntry) => {
+      const existing = entries.get(entry.path);
+      entries.set(entry.path, {
+        path: entry.path,
+        meta: entry.meta ?? existing?.meta,
+        isCurrent: Boolean(entry.isCurrent || existing?.isCurrent),
+        onOpen: entry.onOpen ?? existing?.onOpen,
+      });
+    };
+
+    if (WORKSPACE_PATHS.length > 0) {
+      WORKSPACE_PATHS.forEach((path) => {
+        const loader = WORKSPACE_LOADERS.get(path);
+        upsertEntry({
+          path,
+          onOpen: loader ? () => void openWorkspaceFile(path, loader) : undefined,
+        });
+      });
+    }
+
+    for (const sample of sampleDocuments) {
+      upsertEntry({
+        path: normalizePath(`samples/${sample.fileName}`),
+        meta: sample.title,
+        onOpen: () => loadSample(sample.id),
+        isCurrent: sample.fileName === currentFileName,
       });
     }
 
     for (const file of recentFiles) {
-      entries.push({
+      upsertEntry({
         path: normalizePath(file.path),
         meta: file.path,
         isCurrent: file.name === currentFileName,
@@ -69,41 +126,23 @@ export function ExplorerTree() {
       });
     }
 
-    for (const sample of sampleDocuments) {
-      entries.push({
-        path: `samples/${sample.fileName}`,
-        meta: sample.fileName,
-        onOpen: () => loadSample(sample.id),
-        isCurrent: sample.fileName === currentFileName,
-      });
-    }
-
-    if (!currentFilePath && recentFiles.length === 0) {
-      DEMO_PATHS.forEach((path) => {
-        entries.push({ path });
+    if (normalizedCurrentPath) {
+      upsertEntry({
+        path: normalizedCurrentPath,
+        meta: currentFilePath ?? undefined,
+        isCurrent: true,
       });
     }
 
     const rootNodes: ExplorerNode[] = [];
 
-    const seen = new Set<string>();
-    for (const entry of entries) {
-      if (seen.has(entry.path)) {
-        continue;
-      }
-      seen.add(entry.path);
+    for (const entry of entries.values()) {
       insertPath(rootNodes, entry.path, entry);
     }
 
     sortNodes(rootNodes);
     return rootNodes;
-  }, [currentFileName, currentFilePath, loadSample, openModel, recentFiles]);
-
-  useEffect(() => {
-    if (expandedIds.length === 0) {
-      setExpandedIds(['samples']);
-    }
-  }, [expandedIds.length]);
+  }, [currentFileName, currentFilePath, loadSample, openModel, openWorkspaceFile, recentFiles]);
 
   const toggleFolder = (id: string) => {
     setExpandedIds((prev) =>
@@ -169,7 +208,9 @@ function TreeNode({
           {hasChildren ? <Folder size={14} /> : <FileText size={14} />}
           <span className="tree-item-title">{node.label}</span>
         </span>
-        {node.meta ? <span className="tree-item-meta">{node.meta}</span> : null}
+        {node.meta && node.meta !== node.label ? (
+          <span className="tree-item-meta">{node.meta}</span>
+        ) : null}
       </button>
       {hasChildren && expanded ? (
         node.children && node.children.length > 0 ? (
@@ -193,11 +234,64 @@ function TreeNode({
 }
 
 function normalizePath(path: string) {
-  const parts = path.split(/[\\/]/).filter(Boolean);
-  return parts.slice(-3).join('/');
+  return path
+    .replace(/\\/g, '/')
+    .replace(/^\.\//, '')
+    .replace(/^\/+/, '')
+    .replace(/\/+$/, '');
 }
 
-function insertPath(nodes: ExplorerNode[], rawPath: string, entry: ExplorerEntry) {
+function isTauriRuntime() {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+
+  const runtimeWindow = window as typeof window & {
+    __TAURI__?: unknown;
+    __TAURI_INTERNALS__?: unknown;
+  };
+
+  return Boolean(runtimeWindow.__TAURI__ || runtimeWindow.__TAURI_INTERNALS__);
+}
+
+function getWorkspaceLoaders() {
+  if (typeof window === 'undefined') {
+    return new Map<string, () => Promise<string>>();
+  }
+
+  if (isTauriRuntime()) {
+    return new Map<string, () => Promise<string>>();
+  }
+
+  const glob = import.meta.glob('/**/*', { query: '?raw', import: 'default' });
+  const loaders = new Map<string, () => Promise<string>>();
+
+  Object.entries(glob)
+    .filter(([path]) => !WORKSPACE_EXCLUDE_PREFIXES.some((prefix) => path.startsWith(prefix)))
+    .filter(([path]) => !path.endsWith('.map'))
+    .filter(([path]) => isTextWorkspaceFile(path))
+    .forEach(([path, loader]) => {
+      loaders.set(normalizePath(path), loader as () => Promise<string>);
+    });
+
+  return loaders;
+}
+
+function isTextWorkspaceFile(path: string) {
+  const lower = path.toLowerCase();
+  if (lower.endsWith('/.gitignore') || lower.endsWith('/.gitattributes')) {
+    return true;
+  }
+
+  return Array.from(WORKSPACE_TEXT_EXTENSIONS).some((ext) => lower.endsWith(ext));
+}
+
+function insertPath(
+  nodes: ExplorerNode[],
+  rawPath: string,
+  entry: ExplorerEntry,
+  parentPath = '',
+) {
   const segments = rawPath.split('/').filter(Boolean);
   if (segments.length === 0) {
     return;
@@ -207,6 +301,8 @@ function insertPath(nodes: ExplorerNode[], rawPath: string, entry: ExplorerEntry
   if (!head) {
     return;
   }
+
+  const currentPath = parentPath ? `${parentPath}/${head}` : head;
 
   if (rest.length === 0) {
     nodes.push({
@@ -223,7 +319,7 @@ function insertPath(nodes: ExplorerNode[], rawPath: string, entry: ExplorerEntry
   let folder = nodes.find((node) => node.type === 'folder' && node.label === head);
   if (!folder) {
     folder = {
-      id: head,
+      id: currentPath,
       label: head,
       type: 'folder',
       children: [],
@@ -235,7 +331,7 @@ function insertPath(nodes: ExplorerNode[], rawPath: string, entry: ExplorerEntry
     folder.children = [];
   }
 
-  insertPath(folder.children, rest.join('/'), entry);
+  insertPath(folder.children, rest.join('/'), entry, currentPath);
 }
 
 function sortNodes(nodes: ExplorerNode[]) {

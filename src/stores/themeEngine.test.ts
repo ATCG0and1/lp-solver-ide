@@ -15,4 +15,10 @@ describe('themeEngine', () => {
 
     expect(vars['--panel-bg-2']).toBe(APP_THEMES[0].tokens.panelBg2);
   });
+
+  it('serializes syntax tokens for Monaco theming', () => {
+    const vars = generateCssVariables(APP_THEMES[0].tokens);
+
+    expect(vars['--syntax-keyword']).toBe(APP_THEMES[0].tokens.syntaxKeyword);
+  });
 });
