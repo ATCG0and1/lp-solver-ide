@@ -10,11 +10,14 @@ export interface Program {
 
 export interface SetDefinition {
   type: 'SetDefinition';
+  kind: 'primitive' | 'product';
   name: string;
   members: string[];
+  parentSetNames: string[];
   attributes: string[];
   nameSpan: SourceSpan;
   memberSpans: Record<string, SourceSpan>;
+  parentSetSpans: Record<string, SourceSpan>;
   attributeSpans: Record<string, SourceSpan>;
   span: SourceSpan;
 }
@@ -50,8 +53,10 @@ export interface ForStatement {
   type: 'ForStatement';
   setName: string;
   iterator: string;
+  iterators: string[];
   setSpan: SourceSpan;
   iteratorSpan: SourceSpan;
+  iteratorSpans: SourceSpan[];
   body: ConstraintStatement;
   span: SourceSpan;
 }
@@ -103,8 +108,10 @@ export interface SumExpr {
   type: 'SumExpr';
   setName: string;
   iterator: string;
+  iterators: string[];
   setSpan: SourceSpan;
   iteratorSpan: SourceSpan;
+  iteratorSpans: SourceSpan[];
   body: Expression;
   span: SourceSpan;
 }

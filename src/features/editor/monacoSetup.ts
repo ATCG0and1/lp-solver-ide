@@ -1,40 +1,30 @@
 import { loader, type Monaco } from '@monaco-editor/react';
-import * as monaco from 'monaco-editor/esm/vs/editor/editor.api';
-import editorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
-import 'monaco-editor/esm/vs/editor/contrib/contextmenu/browser/contextmenu.js';
-import 'monaco-editor/esm/vs/editor/contrib/gotoSymbol/browser/goToCommands.js';
-import 'monaco-editor/esm/vs/editor/contrib/gotoSymbol/browser/link/goToDefinitionAtPosition.js';
-import 'monaco-editor/esm/vs/editor/contrib/hover/browser/hoverContribution.js';
-import 'monaco-editor/esm/vs/editor/contrib/suggest/browser/suggestController.js';
-import 'monaco-editor/esm/vs/editor/contrib/wordHighlighter/browser/wordHighlighter.js';
 import { registerLpCompletion } from './lpCompletion';
 import { registerLpDefinition } from './lpDefinition';
 import { registerLpHover } from './lpHover';
 import { registerLpLanguage } from './lpLanguage';
 import { registerLpReferences } from './lpReferences';
-import { getMonacoWorkerKind } from './monacoRuntimePolicy';
 import type { AppThemeDefinition } from '../../app/themeCatalog';
 import { getMonacoThemeName } from '../../app/themeCatalog';
 
 let configured = false;
 let setupCompleted = false;
+const MONACO_VS_BASE_PATH = '/vendor/monaco/vs';
+
+export function getMonacoVsBasePath() {
+  return MONACO_VS_BASE_PATH;
+}
 
 export function configureMonaco() {
   if (configured) {
     return;
   }
 
-  loader.config({ monaco });
-  self.MonacoEnvironment = {
-    getWorker(_, label) {
-      const workerKind = getMonacoWorkerKind(label);
-      if (workerKind === 'editor') {
-        return new editorWorker();
-      }
-
-      return new editorWorker();
+  loader.config({
+    paths: {
+      vs: getMonacoVsBasePath(),
     },
-  };
+  });
   configured = true;
 }
 

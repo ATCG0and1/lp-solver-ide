@@ -14,7 +14,6 @@ import { useWorkspaceStore } from '../stores/workspaceStore';
 import { scheduleNonCriticalTask } from '../features/editor/editorLoadScheduler';
 import { bottomPanelTabs } from '../features/layout/panelTabs';
 import { PanelEmptyState } from '../features/shared/PanelEmptyState';
-import { CrimsonMatrix } from '../features/themes/CrimsonMatrix';
 import { EtherealSnow } from '../features/themes/EtherealSnow';
 import { useSettingsStore } from '../stores/settingsStore';
 
@@ -104,7 +103,6 @@ export function AppShell() {
 
   return (
     <div className="app-shell text-sm">
-      {themeId === 'crimson-matrix' && <CrimsonMatrix />}
       {themeId === 'aether-aurora' && <EtherealSnow />}
       <MenuBar />
       <div className="workspace-shell workspace-shell-static">

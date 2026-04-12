@@ -259,11 +259,12 @@ function buildSymbolTable(
     ensureSymbol(setDefinition.name, 'set', setDefinition.nameSpan);
 
     for (const attribute of setDefinition.attributes) {
+      const setSymbol = semanticSymbols.sets.get(setDefinition.name);
       ensureSymbol(
         attribute,
         semanticSymbols.dataAssignments.has(attribute) ? 'param' : 'var',
         setDefinition.attributeSpans[attribute],
-        setDefinition.name,
+        setSymbol ? formatIndexSet(setSymbol) : undefined,
       );
     }
   }
@@ -292,7 +293,12 @@ function buildSymbolTable(
     if (statement.type === 'ForStatement') {
       addReference(statement.setName, statement.setSpan);
       const scope = new Map<string, string>();
-      scope.set(statement.iterator, statement.setName);
+      const setSymbol = semanticSymbols.sets.get(statement.setName);
+      if (setSymbol) {
+        getIndexSetNames(setSymbol).forEach((setName, index) => {
+          scope.set(statement.iterators[index], setName);
+        });
+      }
       visitConstraint(statement.body, scope, addReference, ensureSymbol, semanticSymbols);
     }
   }
@@ -341,12 +347,12 @@ function buildEditorStats(
           return;
         }
 
-        const member = resolveReferenceMember(expression, scope);
-        if (!member) {
+        const members = resolveReferenceMembers(expression, scope);
+        if (!members) {
           return;
         }
 
-        variableNames.add(`${expression.target}(${member})`);
+        variableNames.add(`${expression.target}(${members.join(',')})`);
         return;
       }
       case 'UnaryExpr':
@@ -362,9 +368,11 @@ function buildEditorStats(
           return;
         }
 
-        setSymbol.members.forEach((member) => {
+        expandIteratorMembers(setSymbol, semanticSymbols, expression.iterators).forEach((iteration) => {
           const nextScope = new Map(scope);
-          nextScope.set(expression.iterator, member);
+          iteration.bindings.forEach((member, iterator) => {
+            nextScope.set(iterator, member);
+          });
           visitExpressionForVariables(expression.body, nextScope);
         });
         return;
@@ -400,9 +408,11 @@ function buildEditorStats(
         return;
       }
 
-      setSymbol.members.forEach((member) => {
+      expandIteratorMembers(setSymbol, semanticSymbols, statement.iterators).forEach((iteration) => {
         const scope = new Map<string, string>();
-        scope.set(statement.iterator, member);
+        iteration.bindings.forEach((member, iterator) => {
+          scope.set(iterator, member);
+        });
         countExpandedConstraint(statement.body, scope);
       });
     }
@@ -414,16 +424,29 @@ function buildEditorStats(
   };
 }
 
-function resolveReferenceMember(
+function resolveReferenceMembers(
   expression: ReferenceExpr,
   scope: Map<string, string>,
 ) {
-  const [indexArg] = expression.args;
-  if (!indexArg || indexArg.type !== 'IdentifierExpr') {
-    return null;
-  }
+  return expression.args.map((indexArg) => {
+    if (indexArg.type === 'IdentifierExpr') {
+      return scope.get(indexArg.name) ?? indexArg.name;
+    }
 
-  return scope.get(indexArg.name) ?? indexArg.name;
+    if (indexArg.type === 'NumberLiteral') {
+      return indexArg.value;
+    }
+
+    return null;
+  }).every((member) => member !== null)
+    ? (expression.args.map((indexArg) => {
+        if (indexArg.type === 'IdentifierExpr') {
+          return scope.get(indexArg.name) ?? indexArg.name;
+        }
+
+        return indexArg.type === 'NumberLiteral' ? indexArg.value : '';
+      }) as string[])
+    : null;
 }
 
 function isDirectNonNegativeConstraint(
@@ -463,8 +486,8 @@ function getDirectVariableName(
       return null;
     }
 
-    const member = resolveReferenceMember(expression, scope);
-    return member ? `${expression.target}(${member})` : null;
+    const members = resolveReferenceMembers(expression, scope);
+    return members ? `${expression.target}(${members.join(',')})` : null;
   }
 
   return null;
@@ -564,6 +587,51 @@ function visitSum(
 ) {
   addReference(expression.setName, expression.setSpan);
   const nextScope = new Map(scope);
-  nextScope.set(expression.iterator, expression.setName);
+  const setSymbol = semanticSymbols.sets.get(expression.setName);
+  if (setSymbol) {
+    getIndexSetNames(setSymbol).forEach((setName, index) => {
+      nextScope.set(expression.iterators[index], setName);
+    });
+  }
   visitExpression(expression.body, nextScope, addReference, ensureSymbol, semanticSymbols);
+}
+
+function getIndexSetNames(setSymbol: ReturnType<typeof analyzeProgram>['symbolTable']['sets'] extends Map<string, infer T> ? T : never) {
+  return setSymbol.kind === 'product' ? setSymbol.parentSetNames : [setSymbol.name];
+}
+
+function formatIndexSet(setSymbol: ReturnType<typeof analyzeProgram>['symbolTable']['sets'] extends Map<string, infer T> ? T : never) {
+  return getIndexSetNames(setSymbol).join(' × ');
+}
+
+function expandIteratorMembers(
+  setSymbol: ReturnType<typeof analyzeProgram>['symbolTable']['sets'] extends Map<string, infer T> ? T : never,
+  semanticSymbols: ReturnType<typeof analyzeProgram>['symbolTable'],
+  iterators: string[] = getIndexSetNames(setSymbol),
+) {
+  const indexSetNames = getIndexSetNames(setSymbol);
+  const expansions: Array<{ bindings: Map<string, string> }> = [];
+
+  const visit = (depth: number, bindings: Map<string, string>) => {
+    if (depth >= indexSetNames.length) {
+      expansions.push({
+        bindings: new Map(bindings),
+      });
+      return;
+    }
+
+    const currentSet = semanticSymbols.sets.get(indexSetNames[depth]);
+    if (!currentSet) {
+      return;
+    }
+
+    currentSet.members.forEach((member) => {
+      const nextBindings = new Map(bindings);
+      nextBindings.set(iterators[depth], member);
+      visit(depth + 1, nextBindings);
+    });
+  };
+
+  visit(0, new Map());
+  return expansions;
 }

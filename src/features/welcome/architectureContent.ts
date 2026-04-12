@@ -24,21 +24,21 @@ export const architectureFocusAreas: ArchitectureFocusArea[] = [
   {
     id: 'shell',
     title: '前端壳层',
-    description: 'React + Vite 负责界面装配，AppShell 组织菜单、中心区、结果区和底部工作台。',
+    description: 'React + Vite 负责工作台装配，不改桌面壳层时也能持续补强编译与求解体验。',
     points: [
-      '欢迎页、架构页、语法页与编辑器共用中心标签区。',
-      'Tailwind CSS v4 和主题 token 统一视觉层。',
-      '浏览器预览与桌面壳共用同一套前端界面。',
+      '欢迎页、语法速查、编辑器和结果区保持同一套工作台骨架。',
+      '右侧结果区在原结构内插入 LINGO 风格分析报告，不重排壳层。',
+      '浏览器预览与桌面宿主共享同一套前端流程。',
     ],
   },
   {
     id: 'editor',
     title: '编辑器层',
-    description: 'Monaco 承担源码编辑，实时诊断把问题直接回写到界面。',
+    description: 'Monaco 承担源码编辑，同文件智能能力围绕当前 LINGO-LP 子集展开。',
     points: [
-      '编辑器主体按需加载，欢迎页阶段不会抢占启动成本。',
-      '运行、打开和保存都围绕编辑器工作带展开。',
-      '实时诊断会同步到 Problems 面板。',
+      '词法 / 语法 / 语义诊断直接联动 Problems 面板。',
+      'hover / definition / references / completion 共享轻量符号分析链。',
+      '2D product-set 符号和迭代器走同一条编辑器智能路径。',
     ],
   },
   {
@@ -54,11 +54,12 @@ export const architectureFocusAreas: ArchitectureFocusArea[] = [
   {
     id: 'pipeline',
     title: '求解链路',
-    description: '运行入口先编译 LINGO-LP，再调用当前接入的内置单纯形求解器。',
+    description: '运行入口先编译 LINGO-LP，再 lower 到 InternalLPModel，继续走内置两阶段单纯形。',
     points: [
-      'compileCurrentLingoSource 生成内部 LP 模型。',
-      'solveLp 在前端 TypeScript 域层执行。',
-      '当前运行链路没有接通 HiGHS。',
+      'compileCurrentLingoSource 负责词法 / 语法 / 语义诊断与 2D product-set lower。',
+      '2D product-set 运输/指派建模。',
+      '内置两阶段单纯形保留教学型 tableau history 与步骤回放。',
+      '最优 / 不可行 / 无界统一输出 LINGO 风格结果分析报告。',
     ],
   },
   {
@@ -90,7 +91,7 @@ export const architecturePanelCards: ArchitecturePanelCard[] = [
     id: 'syntax',
     title: '语法速查',
     description: '当前支持语法。',
-    responsibility: '给出可用语法、暂不支持项、模板和标准形式。',
+    responsibility: '给出当前可用语法、2D transportation / assignment product-set 模板和边界说明。',
   },
   {
     id: 'editor',
@@ -102,13 +103,13 @@ export const architecturePanelCards: ArchitecturePanelCard[] = [
     id: 'result',
     title: '结果面板',
     description: '右侧结果摘要。',
-    responsibility: '展示目标值、变量解和求解信息，并支持导出文本报告。',
+    responsibility: '展示目标值、变量解、LINGO 风格分析报告与文本导出。',
   },
   {
     id: 'problems',
     title: '问题面板',
     description: '底部问题定位。',
-    responsibility: '汇总词法、语法、语义和运行期问题，支持点击回到对应位置。',
+    responsibility: '汇总词法、语法、语义和运行期问题，并支持点击回到对应位置。',
   },
   {
     id: 'output',
@@ -120,6 +121,6 @@ export const architecturePanelCards: ArchitecturePanelCard[] = [
     id: 'tableau',
     title: '单纯形工作台',
     description: '底部迭代视图。',
-    responsibility: '联动迭代历史、步骤说明和单纯形表。',
+    responsibility: '联动迭代历史、步骤说明和教学型单纯形过程回放。',
   },
 ];

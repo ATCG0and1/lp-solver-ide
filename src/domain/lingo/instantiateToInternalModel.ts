@@ -1,13 +1,12 @@
 import Fraction from 'fraction.js';
 import type { ConstraintRelation, InternalLPModel } from '../model/types';
 import type {
-  ConstraintStatement,
   Expression,
   ObjectiveStatement,
   Program,
   ReferenceExpr,
 } from './ast';
-import type { SymbolTable } from './symbolTable';
+import type { SetSymbol, SymbolTable } from './symbolTable';
 
 interface LinearForm {
   constant: Fraction;
@@ -21,6 +20,7 @@ interface ExpandedConstraint {
   relation: ConstraintRelation;
   left: Expression;
   right: Expression;
+  bindings: IteratorBindings;
 }
 
 export function instantiateToInternalModel(program: Program, symbolTable: SymbolTable): InternalLPModel {
@@ -33,13 +33,7 @@ export function instantiateToInternalModel(program: Program, symbolTable: Symbol
   }
 
   const variableOrder: string[] = [];
-  const objectiveForm = evaluateExpression(
-    objective.expression,
-    symbolTable,
-    new Map(),
-    variableOrder,
-  );
-
+  const objectiveForm = evaluateExpression(objective.expression, symbolTable, new Map(), variableOrder);
   const expandedConstraints = expandConstraints(program, symbolTable);
   const normalizedConstraints: Array<{
     label: string;
@@ -49,21 +43,18 @@ export function instantiateToInternalModel(program: Program, symbolTable: Symbol
   }> = [];
 
   for (const constraint of expandedConstraints) {
-    const left = evaluateExpression(constraint.left, symbolTable, new Map(), variableOrder);
-    const right = evaluateExpression(constraint.right, symbolTable, new Map(), variableOrder);
+    const left = evaluateExpression(constraint.left, symbolTable, constraint.bindings, variableOrder);
+    const right = evaluateExpression(constraint.right, symbolTable, constraint.bindings, variableOrder);
 
     if (isNonNegativeConstraint(left, right, constraint.relation)) {
       continue;
     }
 
-    const coefficients = subtractCoefficientMaps(left.coefficients, right.coefficients);
-    const rightHandSide = right.constant.sub(left.constant);
-
     normalizedConstraints.push({
       label: constraint.label ?? `R${normalizedConstraints.length + 1}`,
       relation: constraint.relation,
-      coefficients,
-      rightHandSide,
+      coefficients: subtractCoefficientMaps(left.coefficients, right.coefficients),
+      rightHandSide: right.constant.sub(left.constant),
     });
   }
 
@@ -74,20 +65,16 @@ export function instantiateToInternalModel(program: Program, symbolTable: Symbol
   appendVariables(variableOrder, objectiveForm.coefficients);
   normalizedConstraints.forEach((constraint) => appendVariables(variableOrder, constraint.coefficients));
 
-  const c = variableOrder.map((name) => objectiveForm.coefficients.get(name) ?? new Fraction(0));
-  const A = normalizedConstraints.map((constraint) =>
-    variableOrder.map((name) => constraint.coefficients.get(name) ?? new Fraction(0)),
-  );
-  const b = normalizedConstraints.map((constraint) => constraint.rightHandSide);
-
   return {
     name: undefined,
     objectiveSense: objective.sense,
     variableNames: variableOrder,
     constraintLabels: normalizedConstraints.map((constraint) => constraint.label),
-    c,
-    A,
-    b,
+    c: variableOrder.map((name) => objectiveForm.coefficients.get(name) ?? new Fraction(0)),
+    A: normalizedConstraints.map((constraint) =>
+      variableOrder.map((name) => constraint.coefficients.get(name) ?? new Fraction(0)),
+    ),
+    b: normalizedConstraints.map((constraint) => constraint.rightHandSide),
     constraintTypes: normalizedConstraints.map((constraint) => constraint.relation),
     nonNegative: variableOrder.map(() => true),
   };
@@ -103,6 +90,7 @@ function expandConstraints(program: Program, symbolTable: SymbolTable): Expanded
         relation: statement.relation,
         left: statement.left,
         right: statement.right,
+        bindings: new Map(),
       });
       continue;
     }
@@ -116,56 +104,19 @@ function expandConstraints(program: Program, symbolTable: SymbolTable): Expanded
       throw new Error(`未声明集合 "${statement.setName}"。`);
     }
 
-    for (const member of setSymbol.members) {
-      const labelSuffix = `${statement.setName}[${member}]`;
+    expandIteratorBindings(setSymbol, statement.iterators, symbolTable).forEach((iteration) => {
+      const labelSuffix = `${statement.setName}[${iteration.members.join(',')}]`;
       constraints.push({
-        label: statement.body.label ? `${statement.body.label}_${member}` : labelSuffix,
+        label: statement.body.label ? `${statement.body.label}_${iteration.members.join('_')}` : labelSuffix,
         relation: statement.body.relation,
-        left: substituteIterator(statement.body.left, statement.iterator, member),
-        right: substituteIterator(statement.body.right, statement.iterator, member),
+        left: statement.body.left,
+        right: statement.body.right,
+        bindings: iteration.bindings,
       });
-    }
+    });
   }
 
   return constraints;
-}
-
-function substituteIterator(expression: Expression, iterator: string, member: string): Expression {
-  switch (expression.type) {
-    case 'IdentifierExpr':
-      return expression.name === iterator
-        ? {
-            ...expression,
-            name: member,
-          }
-        : expression;
-    case 'ReferenceExpr':
-      return {
-        ...expression,
-        args: expression.args.map((arg) => substituteIterator(arg, iterator, member)),
-      };
-    case 'UnaryExpr':
-      return {
-        ...expression,
-        argument: substituteIterator(expression.argument, iterator, member),
-      };
-    case 'BinaryExpr':
-      return {
-        ...expression,
-        left: substituteIterator(expression.left, iterator, member),
-        right: substituteIterator(expression.right, iterator, member),
-      };
-    case 'SumExpr':
-      if (expression.iterator === iterator) {
-        return expression;
-      }
-      return {
-        ...expression,
-        body: substituteIterator(expression.body, iterator, member),
-      };
-    default:
-      return expression;
-  }
 }
 
 function evaluateExpression(
@@ -186,9 +137,7 @@ function evaluateExpression(
       return evaluateReference(expression, symbolTable, bindings, variableOrder);
     case 'UnaryExpr': {
       const argument = evaluateExpression(expression.argument, symbolTable, bindings, variableOrder);
-      return expression.operator === '-'
-        ? negateForm(argument)
-        : argument;
+      return expression.operator === '-' ? negateForm(argument) : argument;
     }
     case 'BinaryExpr': {
       const left = evaluateExpression(expression.left, symbolTable, bindings, variableOrder);
@@ -210,12 +159,17 @@ function evaluateExpression(
         throw new Error(`未声明集合 "${expression.setName}"。`);
       }
 
-      return setSymbol.members.reduce<LinearForm>((acc, member) => {
-        const nextBindings = new Map(bindings);
-        nextBindings.set(expression.iterator, member);
-        const term = evaluateExpression(expression.body, symbolTable, nextBindings, variableOrder);
-        return addForms(acc, term);
-      }, emptyForm());
+      return expandIteratorBindings(setSymbol, expression.iterators, symbolTable).reduce<LinearForm>(
+        (acc, iteration) => {
+          const nextBindings = new Map(bindings);
+          iteration.bindings.forEach((member, iterator) => {
+            nextBindings.set(iterator, member);
+          });
+          const term = evaluateExpression(expression.body, symbolTable, nextBindings, variableOrder);
+          return addForms(acc, term);
+        },
+        emptyForm(),
+      );
     }
     default:
       return emptyForm();
@@ -255,27 +209,27 @@ function evaluateReference(
     return evaluateIdentifier(expression.target, symbolTable, variableOrder);
   }
 
-  const member = resolveReferenceMember(expression, symbolTable, bindings);
+  const setName = symbolTable.attributeToSet.get(expression.target);
+  if (!setName) {
+    throw new Error(`未声明属性 "${expression.target}"。`);
+  }
+
+  const setSymbol = symbolTable.sets.get(setName);
+  if (!setSymbol) {
+    throw new Error(`未声明集合 "${setName}"。`);
+  }
+
+  const members = resolveReferenceMembers(expression, setSymbol, symbolTable, bindings);
   const dataSymbol = symbolTable.dataAssignments.get(expression.target);
   if (dataSymbol) {
-    const setName = symbolTable.attributeToSet.get(expression.target);
-    const setSymbol = setName ? symbolTable.sets.get(setName) : null;
-    if (!setSymbol) {
-      throw new Error(`未声明集合 "${setName}".`);
-    }
-
-    const memberIndex = setSymbol.members.indexOf(member);
-    if (memberIndex < 0) {
-      throw new Error(`集合 "${setName}" 中不存在成员 "${member}"。`);
-    }
-
+    const memberIndex = getFlattenedMemberIndex(setSymbol, members, symbolTable);
     return {
       constant: new Fraction(dataSymbol.values[memberIndex] ?? '0'),
       coefficients: new Map(),
     };
   }
 
-  const variableName = `${expression.target}(${member})`;
+  const variableName = `${expression.target}(${members.join(',')})`;
   if (!variableOrder.includes(variableName)) {
     variableOrder.push(variableName);
   }
@@ -286,32 +240,105 @@ function evaluateReference(
   };
 }
 
-function resolveReferenceMember(
+function resolveReferenceMembers(
   expression: ReferenceExpr,
+  setSymbol: SetSymbol,
   symbolTable: SymbolTable,
   bindings: IteratorBindings,
 ) {
-  const [indexArg] = expression.args;
-  if (!indexArg || indexArg.type !== 'IdentifierExpr') {
-    throw new Error('索引必须是集合成员或迭代器。');
+  const indexSetNames = getIndexSetNames(setSymbol);
+  if (expression.args.length !== indexSetNames.length) {
+    throw new Error(`属性 "${expression.target}" 需要 ${indexSetNames.length} 个索引。`);
   }
 
-  const bound = bindings.get(indexArg.name);
-  if (bound) {
-    return bound;
+  return expression.args.map((indexArg, index) => {
+    if (indexArg.type !== 'IdentifierExpr') {
+      throw new Error('索引必须是集合成员或迭代器。');
+    }
+
+    const bound = bindings.get(indexArg.name);
+    if (bound) {
+      return bound;
+    }
+
+    const expectedSetName = indexSetNames[index];
+    const expectedSetSymbol = expectedSetName ? symbolTable.sets.get(expectedSetName) : null;
+    if (!expectedSetSymbol || !expectedSetSymbol.members.includes(indexArg.name)) {
+      throw new Error(`集合 "${expectedSetName}" 中不存在成员 "${indexArg.name}"。`);
+    }
+
+    return indexArg.name;
+  });
+}
+
+function getFlattenedMemberIndex(
+  setSymbol: SetSymbol,
+  members: string[],
+  symbolTable: SymbolTable,
+) {
+  const indexSetNames = getIndexSetNames(setSymbol);
+  let multiplier = 1;
+  let flatIndex = 0;
+
+  for (let index = indexSetNames.length - 1; index >= 0; index -= 1) {
+    const setName = indexSetNames[index];
+    const currentSet = setName ? symbolTable.sets.get(setName) : null;
+    if (!currentSet) {
+      throw new Error(`未声明集合 "${setName}"。`);
+    }
+
+    const memberIndex = currentSet.members.indexOf(members[index]);
+    if (memberIndex < 0) {
+      throw new Error(`集合 "${setName}" 中不存在成员 "${members[index]}"。`);
+    }
+
+    flatIndex += memberIndex * multiplier;
+    multiplier *= currentSet.members.length;
   }
 
-  const setName = symbolTable.attributeToSet.get(expression.target);
-  if (!setName) {
-    throw new Error(`未声明属性 "${expression.target}"。`);
+  return flatIndex;
+}
+
+function getIndexSetNames(setSymbol: SetSymbol) {
+  return setSymbol.kind === 'product' ? setSymbol.parentSetNames : [setSymbol.name];
+}
+
+function expandIteratorBindings(
+  setSymbol: SetSymbol,
+  iterators: string[],
+  symbolTable: SymbolTable,
+) {
+  const indexSetNames = getIndexSetNames(setSymbol);
+  if (iterators.length !== indexSetNames.length) {
+    throw new Error(`集合 "${setSymbol.name}" 需要 ${indexSetNames.length} 个迭代器。`);
   }
 
-  const setSymbol = symbolTable.sets.get(setName);
-  if (!setSymbol || !setSymbol.members.includes(indexArg.name)) {
-    throw new Error(`集合 "${setName}" 中不存在成员 "${indexArg.name}"。`);
-  }
+  const expansions: Array<{ bindings: IteratorBindings; members: string[] }> = [];
 
-  return indexArg.name;
+  const visit = (depth: number, bindings: IteratorBindings, members: string[]) => {
+    if (depth >= indexSetNames.length) {
+      expansions.push({
+        bindings: new Map(bindings),
+        members: [...members],
+      });
+      return;
+    }
+
+    const setName = indexSetNames[depth];
+    const currentSet = setName ? symbolTable.sets.get(setName) : null;
+    if (!currentSet) {
+      throw new Error(`未声明集合 "${setName}"。`);
+    }
+
+    currentSet.members.forEach((member) => {
+      const nextBindings = new Map(bindings);
+      nextBindings.set(iterators[depth], member);
+      visit(depth + 1, nextBindings, [...members, member]);
+    });
+  };
+
+  visit(0, new Map(), []);
+  return expansions;
 }
 
 function isNonNegativeConstraint(

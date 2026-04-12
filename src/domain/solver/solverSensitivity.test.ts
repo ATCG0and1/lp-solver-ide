@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { compileCurrentLingoSource } from '../lingo/currentLingoSource';
 import { solveLp } from './simplexSolver';
 
-function asFractionString(value: Fraction | undefined) {
+function asFractionString(value: Fraction | null | undefined) {
   return value?.toFraction();
 }
 
@@ -38,6 +38,18 @@ END
     expect(asFractionString(result.shadowPrices?.R1)).toBe('3/4');
     expect(asFractionString(result.shadowPrices?.R2)).toBe('1/2');
     expect(result.constraintSummaries?.map((summary) => summary.label)).toEqual(['R1', 'R2']);
+    expect(result.analysisReport?.kind).toBe('optimal');
+    expect(
+      asFractionString(
+        result.analysisReport?.kind === 'optimal'
+          ? result.analysisReport.variableRows.find((row) => row.name === 'X3')
+              ?.allowableObjectiveIncrease
+          : undefined,
+      ),
+    ).toBe('1/4');
+    expect(result.analysisReport?.summaryLines).toEqual(
+      expect.arrayContaining(['最终基变量：X1, X2', '瓶颈约束：R1, R2']),
+    );
   });
 
   it('restores shadow price signs for minimization models', () => {
@@ -63,5 +75,7 @@ END
     expect(asFractionString(result.shadowPrices?.C1)).toBe('1');
     expect(asFractionString(result.shadowPrices?.C2)).toBe('1');
     expect(result.constraintSummaries?.every((summary) => summary.status === 'binding')).toBe(true);
+    expect(result.analysisReport?.kind).toBe('optimal');
+    expect(result.analysisReport?.kind === 'optimal' ? result.analysisReport.constraintRows.length : 0).toBe(2);
   });
 });

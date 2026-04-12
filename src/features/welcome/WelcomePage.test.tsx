@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { APP_THEMES } from '../../app/themeCatalog';
 import { useSettingsStore } from '../../stores/settingsStore';
+import { sampleDocuments } from '../files/sampleDocuments';
 import { useRecentFilesStore } from '../files/recentFilesStore';
 import { WelcomePage } from './WelcomePage';
 
@@ -36,10 +37,15 @@ describe('WelcomePage', () => {
 
     expect(markup).toContain('外观与主题');
     expect(markup).toContain('data-active="true"');
-    expect(markup).not.toContain('God Tier');
 
     for (const theme of APP_THEMES) {
       expect(markup).toContain(theme.label);
     }
+  });
+
+  it('keeps classroom-friendly samples discoverable on the welcome path', () => {
+    expect(sampleDocuments.map((sample) => sample.id)).toEqual(
+      expect.arrayContaining(['transport-problem', 'assignment-problem']),
+    );
   });
 });

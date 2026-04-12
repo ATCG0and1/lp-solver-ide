@@ -2,8 +2,11 @@ import type { DataAssignment, Program, SetDefinition } from './ast';
 
 export interface SetSymbol {
   name: string;
+  kind: 'primitive' | 'product';
   members: string[];
+  parentSetNames: string[];
   attributes: string[];
+  arity: number;
   declaration: SetDefinition;
 }
 

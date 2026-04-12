@@ -33,6 +33,18 @@ function getConstraintStatusLabel(status: 'binding' | 'slack' | 'surplus') {
   }
 }
 
+function getBasisStatusLabel(status: 'basic' | 'nonbasic') {
+  return status === 'basic' ? '基变量' : '非基变量';
+}
+
+function formatRangeValue(value: Parameters<typeof formatValue>[0] | null, displayMode: DisplayMode) {
+  if (value === null) {
+    return '∞';
+  }
+
+  return formatValue(value, displayMode);
+}
+
 export function buildTextReport(result: SolverResult, displayMode: DisplayMode) {
   const lines: string[] = [
     '线性规划求解报告',
@@ -80,6 +92,42 @@ export function buildTextReport(result: SolverResult, displayMode: DisplayMode) 
       ].join('\t'),
     );
   });
+
+  if (result.analysisReport) {
+    lines.push('', '分析摘要');
+    result.analysisReport.summaryLines.forEach((line) => {
+      lines.push(line);
+    });
+
+    if (result.analysisReport.kind === 'optimal') {
+      lines.push('', '变量灵敏度', '变量\t基状态\t值\t检验数\t允许增量\t允许减量');
+      result.analysisReport.variableRows.forEach((row) => {
+        lines.push(
+          [
+            row.name,
+            getBasisStatusLabel(row.basisStatus),
+            formatValue(row.value, displayMode),
+            formatValue(row.reducedCost, displayMode),
+            formatRangeValue(row.allowableObjectiveIncrease, displayMode),
+            formatRangeValue(row.allowableObjectiveDecrease, displayMode),
+          ].join('\t'),
+        );
+      });
+
+      lines.push('', '约束灵敏度', '约束\t状态\t影子价格\t允许增量\t允许减量');
+      result.analysisReport.constraintRows.forEach((row) => {
+        lines.push(
+          [
+            row.label,
+            getConstraintStatusLabel(row.status),
+            formatValue(row.shadowPrice, displayMode),
+            formatRangeValue(row.allowableRhsIncrease, displayMode),
+            formatRangeValue(row.allowableRhsDecrease, displayMode),
+          ].join('\t'),
+        );
+      });
+    }
+  }
 
   return lines.join('\n');
 }

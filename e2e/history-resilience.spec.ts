@@ -1,5 +1,23 @@
 import { expect, test } from '@playwright/test';
 
+test('opening tableau before any run does not crash the client', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => {
+    pageErrors.push(error.message);
+  });
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+  await page.getByRole('button', { name: '新建空模型...', exact: true }).click();
+  await page.getByRole('button', { name: '查看(V)', exact: true }).click();
+  await page.getByText('打开单纯形表', { exact: true }).click();
+
+  await expect(page.getByRole('tab', { name: '单纯形表', exact: true })).toBeVisible();
+  await expect(page.getByText('单纯形工作台', { exact: true })).toBeVisible();
+  await expect(page.getByText('运行模型后在这里查看单纯形迭代、主元与检验比。', { exact: true })).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
+
 test('tableau tab stays rendered when history snapshot references drift out of bounds', async ({
   page,
 }) => {

@@ -16,6 +16,7 @@ export type TokenType =
   | 'LPAREN'
   | 'RPAREN'
   | 'SLASH'
+  | 'DOT_DOT'
   | 'PLUS'
   | 'MINUS'
   | 'STAR'

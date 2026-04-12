@@ -4,13 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>线性规划工作台</title>
+    <link rel="stylesheet" href="/vendor/katex/katex.min.css" />
     <script>
       try {
-        const allowedThemeIds = ['pitch-black', 'midnight-blue', 'minimal-light'];
+        const allowedThemeIds = [
+          'zed-midnight',
+          'vercel-geist',
+          'rose-pine',
+          'aether-aurora',
+        ];
         const storedThemeId = localStorage.getItem('lp-solver-ide.theme');
         const themeId = allowedThemeIds.includes(storedThemeId)
           ? storedThemeId
-          : 'pitch-black';
+          : 'zed-midnight';
         document.documentElement.dataset.appTheme = themeId;
       } catch {}
     </script>
@@ -42,24 +48,28 @@
         color: #e7eaf0;
       }
 
-      html[data-app-theme='midnight-blue'] {
+      html[data-app-theme='zed-midnight'],
+      html[data-app-theme='rose-pine'] {
         color-scheme: dark;
-        background: #0e1015;
+        background: #050608;
       }
 
-      html[data-app-theme='midnight-blue'] #boot-shell {
+      html[data-app-theme='zed-midnight'] #boot-shell,
+      html[data-app-theme='rose-pine'] #boot-shell {
         background:
           radial-gradient(circle at top right, rgb(125 178 255 / 0.16), transparent 28%),
-          #0e1015;
+          #050608;
         color: #e4e9f4;
       }
 
-      html[data-app-theme='minimal-light'] {
+      html[data-app-theme='vercel-geist'],
+      html[data-app-theme='aether-aurora'] {
         color-scheme: light;
         background: #f6f7f9;
       }
 
-      html[data-app-theme='minimal-light'] #boot-shell {
+      html[data-app-theme='vercel-geist'] #boot-shell,
+      html[data-app-theme='aether-aurora'] #boot-shell {
         background:
           radial-gradient(circle at top right, rgb(37 99 235 / 0.14), transparent 28%),
           #f6f7f9;
@@ -76,12 +86,14 @@
         box-shadow: 0 18px 56px rgb(0 0 0 / 0.34);
       }
 
-      html[data-app-theme='midnight-blue'] .boot-shell-card {
+      html[data-app-theme='zed-midnight'] .boot-shell-card,
+      html[data-app-theme='rose-pine'] .boot-shell-card {
         border-color: rgb(255 255 255 / 0.08);
         background: rgb(24 27 34 / 0.94);
       }
 
-      html[data-app-theme='minimal-light'] .boot-shell-card {
+      html[data-app-theme='vercel-geist'] .boot-shell-card,
+      html[data-app-theme='aether-aurora'] .boot-shell-card {
         border-color: rgb(22 32 51 / 0.12);
         background: rgb(255 255 255 / 0.94);
         box-shadow: 0 18px 56px rgb(15 23 42 / 0.12);
@@ -99,7 +111,8 @@
         font-size: 12px;
       }
 
-      html[data-app-theme='minimal-light'] .boot-shell-copy {
+      html[data-app-theme='vercel-geist'] .boot-shell-copy,
+      html[data-app-theme='aether-aurora'] .boot-shell-copy {
         color: #66768a;
       }
 
@@ -119,11 +132,13 @@
         animation: boot-progress 1.2s ease-in-out infinite;
       }
 
-      html[data-app-theme='midnight-blue'] .boot-shell-progress::after {
+      html[data-app-theme='zed-midnight'] .boot-shell-progress::after,
+      html[data-app-theme='rose-pine'] .boot-shell-progress::after {
         background: #7db2ff;
       }
 
-      html[data-app-theme='minimal-light'] .boot-shell-progress::after {
+      html[data-app-theme='vercel-geist'] .boot-shell-progress::after,
+      html[data-app-theme='aether-aurora'] .boot-shell-progress::after {
         background: #2563eb;
       }
 

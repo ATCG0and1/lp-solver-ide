@@ -19,4 +19,12 @@ describe('ArchitectureOverviewPage', () => {
     expect(markup).not.toContain('Reading Guide');
     expect(markup).not.toContain('建议阅读顺序');
   });
+
+  it('lists compiler diagnostics and analysis-report strengths as short bullets', () => {
+    const markup = renderToStaticMarkup(<ArchitectureOverviewPage />);
+
+    expect(markup).toContain('词法 / 语法 / 语义诊断');
+    expect(markup).toContain('LINGO 风格结果分析报告');
+    expect(markup).toContain('2D product-set 运输/指派建模');
+  });
 });

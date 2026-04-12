@@ -7,6 +7,11 @@ import type {
   TableauSnapshot,
 } from '../model/types';
 import { normalizeLpModel } from './normalizeLpModel';
+import {
+  buildInfeasibleAnalysisReport,
+  buildOptimalAnalysisReport,
+  buildUnboundedAnalysisReport,
+} from './solverAnalysis';
 
 function cloneFraction(value: Fraction) {
   return new Fraction(value);
@@ -602,6 +607,48 @@ export function solveLp(model: InternalLPModel): SolverResult {
 
     const phaseOneObjective = tableau[tableau.length - 1][tableau[tableau.length - 1].length - 1];
     if (isNegative(phaseOneObjective)) {
+      const artificialSet = new Set(normalized.artificialCols);
+      const blockingArtificialVariables = basisCols
+        .map((columnIndex, rowIndex) => {
+          if (!artificialSet.has(columnIndex)) {
+            return null;
+          }
+
+          const rhsValue = tableau[rowIndex]?.[tableau[rowIndex].length - 1] ?? new Fraction(0);
+          return isPositive(rhsValue) ? columnLabels[columnIndex] : null;
+        })
+        .filter((label): label is string => Boolean(label));
+      const affectedConstraintLabels = basisCols
+        .map((columnIndex, rowIndex) => {
+          if (!artificialSet.has(columnIndex)) {
+            return null;
+          }
+
+          const rhsValue = tableau[rowIndex]?.[tableau[rowIndex].length - 1] ?? new Fraction(0);
+          if (!isPositive(rhsValue)) {
+            return null;
+          }
+
+          const originalConstraintIndex = rowOrigins[rowIndex];
+          return model.constraintLabels[originalConstraintIndex] ?? null;
+        })
+        .filter((label): label is string => Boolean(label));
+      const analysisReport = buildInfeasibleAnalysisReport(
+        [
+          '第一阶段人工目标值未归零',
+          blockingArtificialVariables.length > 0
+            ? '至少一条人工变量仍被迫保留在可行基中'
+            : '当前模型未能构造可行基',
+          ...(blockingArtificialVariables.length > 0
+            ? [`涉及人工变量：${blockingArtificialVariables.join(', ')}`]
+            : []),
+          ...(affectedConstraintLabels.length > 0
+            ? [`疑似冲突约束：${affectedConstraintLabels.join(', ')}`]
+            : []),
+        ],
+        blockingArtificialVariables,
+        phaseOneObjective,
+      );
       history.push(
         createSnapshot(
           tableau,
@@ -628,6 +675,7 @@ export function solveLp(model: InternalLPModel): SolverResult {
         ),
         variableNames: model.variableNames,
         constraintLabels: model.constraintLabels,
+        analysisReport,
         history,
         logs,
       };
@@ -708,6 +756,30 @@ export function solveLp(model: InternalLPModel): SolverResult {
   );
 
   if (phaseTwoResult.status === 'UNBOUNDED') {
+    const finalSnapshot = history.at(-1);
+    const suspectVariable =
+      finalSnapshot && finalSnapshot.enteringVar >= 0
+        ? columnLabels[finalSnapshot.enteringVar]
+        : undefined;
+    const affectedConstraintLabels = rowOrigins
+      .map((originalConstraintIndex, rowIndex) => {
+        const thetaValue = finalSnapshot?.thetaValues[rowIndex] ?? null;
+        return thetaValue === null ? model.constraintLabels[originalConstraintIndex] : null;
+      })
+      .filter((label): label is string => Boolean(label));
+    const analysisReport = buildUnboundedAnalysisReport(
+      [
+        '没有正的检验比，当前入基列无法确定离基行',
+        suspectVariable
+          ? `${suspectVariable} 对应列可持续改进目标值，但不会触发任何离基变量。`
+          : '当前入基列可持续改进目标值，但不会触发任何离基变量。',
+        ...(affectedConstraintLabels.length > 0
+          ? [`受影响约束：${affectedConstraintLabels.join(', ')}`]
+          : []),
+      ],
+      suspectVariable,
+      affectedConstraintLabels,
+    );
     return {
       status: 'UNBOUNDED',
       modelName: model.name,
@@ -722,6 +794,7 @@ export function solveLp(model: InternalLPModel): SolverResult {
       ),
       variableNames: model.variableNames,
       constraintLabels: model.constraintLabels,
+      analysisReport,
       history,
       logs,
     };
@@ -760,6 +833,23 @@ export function solveLp(model: InternalLPModel): SolverResult {
     tableau,
     normalized.artificialCols.length,
   );
+  const finalBasisLabels = basisCols.map((columnIndex) => columnLabels[columnIndex]);
+  const analysisReport = buildOptimalAnalysisReport({
+    model,
+    finalBasisLabels,
+    basisColumnIndices: basisCols,
+    columnLabels,
+    objectiveRowValues: tableau[tableau.length - 1].slice(0, -1),
+    rhsValues: tableau.slice(0, -1).map((row) => cloneFraction(row[row.length - 1])),
+    structuralRows,
+    objectiveMultiplier: normalized.objectiveMultiplier,
+    rowOrigins,
+    rowMultipliers: normalized.rowMultipliers,
+    solution,
+    reducedCosts,
+    shadowPrices,
+    constraintSummaries,
+  });
 
   return {
     status: 'OPTIMAL',
@@ -774,6 +864,7 @@ export function solveLp(model: InternalLPModel): SolverResult {
     shadowPrices,
     slackValues,
     constraintSummaries,
+    analysisReport,
     history,
     logs,
   };

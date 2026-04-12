@@ -8,6 +8,12 @@ export interface RecentFileEntry {
 export type DisplayMode = 'fraction' | 'decimal';
 export type ConstraintRelation = '<=' | '>=' | '=';
 export type ConstraintSummaryStatus = 'binding' | 'slack' | 'surplus';
+export type BasisStatus = 'basic' | 'nonbasic';
+export type ReducedCostClass =
+  | 'basic-zero'
+  | 'nonbasic-zero'
+  | 'nonbasic-positive'
+  | 'nonbasic-negative';
 
 export type BottomPanelTab = 'problems' | 'output' | 'tableau';
 
@@ -69,6 +75,60 @@ export interface ConstraintSummary {
   status: ConstraintSummaryStatus;
 }
 
+export interface OptimalVariableAnalysisRow {
+  name: string;
+  value: Fraction;
+  reducedCost: Fraction;
+  basisStatus: BasisStatus;
+  reducedCostClass: ReducedCostClass;
+  allowableObjectiveIncrease: Fraction | null;
+  allowableObjectiveDecrease: Fraction | null;
+}
+
+export interface OptimalConstraintAnalysisRow {
+  label: string;
+  relation: ConstraintRelation;
+  activityValue: Fraction;
+  shadowPrice: Fraction;
+  status: ConstraintSummaryStatus;
+  allowableRhsIncrease: Fraction | null;
+  allowableRhsDecrease: Fraction | null;
+}
+
+export interface OptimalAnalysisHighlights {
+  bottleneckConstraintLabels: string[];
+  hasAlternateOptima: boolean;
+  isDegenerate: boolean;
+}
+
+export interface OptimalAnalysisReport {
+  kind: 'optimal';
+  summaryLines: string[];
+  finalBasisLabels: string[];
+  variableRows: OptimalVariableAnalysisRow[];
+  constraintRows: OptimalConstraintAnalysisRow[];
+  highlights: OptimalAnalysisHighlights;
+}
+
+export interface InfeasibleAnalysisReport {
+  kind: 'infeasible';
+  summaryLines: string[];
+  phaseOneObjectiveValue?: Fraction;
+  blockingArtificialVariables: string[];
+}
+
+export interface UnboundedAnalysisReport {
+  kind: 'unbounded';
+  summaryLines: string[];
+  suspectVariable?: string;
+  affectedConstraintLabels: string[];
+}
+
+export type SolverAnalysisReport =
+  | OptimalAnalysisReport
+  | InfeasibleAnalysisReport
+  | UnboundedAnalysisReport;
+
 export interface SolveInfo {
   solverName: string;
   methodName: string;
@@ -126,6 +186,7 @@ export interface SolverResult {
   shadowPrices?: Record<string, Fraction>;
   slackValues?: Record<string, Fraction>;
   constraintSummaries?: ConstraintSummary[];
+  analysisReport?: SolverAnalysisReport;
   history: TableauSnapshot[];
   logs: string[];
   parseErrors?: ParseIssue[];

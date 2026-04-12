@@ -18,7 +18,7 @@ async function waitForEditor(page: Page) {
 
 test('non-default theme still allows clicking insert complete example', async ({ page }) => {
   await page.addInitScript(() => {
-    window.localStorage.setItem('lp-solver-ide.theme', 'crimson-matrix');
+    window.localStorage.setItem('lp-solver-ide.theme', 'rose-pine');
   });
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });

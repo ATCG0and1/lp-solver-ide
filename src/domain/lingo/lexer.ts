@@ -93,6 +93,15 @@ class LingoLexer {
         case '/':
           this.addSingleCharToken('SLASH', startLine, startColumn);
           break;
+        case '.':
+          if (this.peekNext() === '.') {
+            this.addDoubleCharToken('DOT_DOT', startLine, startColumn);
+            break;
+          }
+
+          this.addDiagnostic(`无法识别字符 "${char}"。`, startLine, startColumn, startLine, startColumn + 1);
+          this.advance();
+          break;
         case '+':
           this.addSingleCharToken('PLUS', startLine, startColumn);
           break;
@@ -215,6 +224,16 @@ class LingoLexer {
   }
 
   private addSingleCharToken(type: TokenType, startLine: number, startColumn: number) {
+    this.advance();
+    this.tokens.push({
+      type,
+      lexeme: this.source.slice(this.offsetFrom(startLine, startColumn), this.current),
+      span: createSpan(startLine, startColumn, this.line, this.column),
+    });
+  }
+
+  private addDoubleCharToken(type: TokenType, startLine: number, startColumn: number) {
+    this.advance();
     this.advance();
     this.tokens.push({
       type,

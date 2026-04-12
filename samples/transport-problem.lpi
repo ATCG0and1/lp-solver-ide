@@ -1,0 +1,18 @@
+MODEL:
+SETS:
+  WH /A, B/: SUPPLY;
+  ST /1, 2/: DEMAND;
+  ROUTES(WH, ST): COST, X;
+ENDSETS
+
+DATA:
+  SUPPLY = 30 20;
+  DEMAND = 10 40;
+  COST = 2 3 4 1;
+ENDDATA
+
+MIN = @SUM(ROUTES(I, J): COST(I, J) * X(I, J));
+@FOR(WH(I): @SUM(ST(J): X(I, J)) <= SUPPLY(I));
+@FOR(ST(J): @SUM(WH(I): X(I, J)) >= DEMAND(J));
+@FOR(ROUTES(I, J): X(I, J) >= 0);
+END

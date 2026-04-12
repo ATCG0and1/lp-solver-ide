@@ -100,4 +100,129 @@ END
     expect(result.model.variableNames).toEqual(['X1', 'X2']);
     expect(result.model.constraintLabels).toEqual(['R1', 'R2']);
   });
+
+  it('parses and validates a transportation-style 2d product set', () => {
+    const result = compileCurrentLingoSource(`
+MODEL:
+SETS:
+  WH /A, B/: SUPPLY;
+  ST /1, 2/: DEMAND;
+  ROUTES(WH, ST): COST, X;
+ENDSETS
+DATA:
+  SUPPLY = 30 20;
+  DEMAND = 10 40;
+  COST = 2 3 4 1;
+ENDDATA
+MIN = @SUM(ROUTES(I, J): COST(I, J) * X(I, J));
+@FOR(WH(I): @SUM(ST(J): X(I, J)) <= SUPPLY(I));
+@FOR(ST(J): @SUM(WH(I): X(I, J)) >= DEMAND(J));
+@FOR(ROUTES(I, J): X(I, J) >= 0);
+END
+`);
+
+    expect(result.ok).toBe(true);
+  });
+
+  it('flattens a 2d transportation model into a stable legacy LP', () => {
+    const result = compileCurrentLingoSource(`
+MODEL:
+SETS:
+  WH /A, B/: SUPPLY;
+  ST /1, 2/: DEMAND;
+  ROUTES(WH, ST): COST, X;
+ENDSETS
+DATA:
+  SUPPLY = 30 20;
+  DEMAND = 10 40;
+  COST = 2 3 4 1;
+ENDDATA
+MIN = @SUM(ROUTES(I, J): COST(I, J) * X(I, J));
+@FOR(WH(I): @SUM(ST(J): X(I, J)) <= SUPPLY(I));
+@FOR(ST(J): @SUM(WH(I): X(I, J)) >= DEMAND(J));
+@FOR(ROUTES(I, J): X(I, J) >= 0);
+END
+`);
+    if (!result.ok) {
+      throw new Error('expected compile to succeed');
+    }
+
+    expect(result.model.variableNames).toEqual(['X(A,1)', 'X(A,2)', 'X(B,1)', 'X(B,2)']);
+    expect(result.model.constraintLabels).toEqual(['WH[A]', 'WH[B]', 'ST[1]', 'ST[2]']);
+  });
+
+  it('accepts a continuous assignment-style product-set model sample', () => {
+    const result = compileCurrentLingoSource(`
+MODEL:
+SETS:
+  WORKERS /A, B/;
+  TASKS /1, 2/;
+  ASSIGN(WORKERS, TASKS): COST, X;
+ENDSETS
+
+DATA:
+  COST = 9 2 6 4;
+ENDDATA
+
+MIN = @SUM(ASSIGN(I, J): COST(I, J) * X(I, J));
+@FOR(WORKERS(I): @SUM(TASKS(J): X(I, J)) = 1);
+@FOR(TASKS(J): @SUM(WORKERS(I): X(I, J)) = 1);
+@FOR(ASSIGN(I, J): X(I, J) >= 0);
+END
+`);
+
+    expect(result.ok).toBe(true);
+  });
+
+  it('expands numeric SETS member ranges into primitive members', () => {
+    const result = compileCurrentLingoSource(`
+MODEL:
+SETS:
+  TASKS /1..3/: COST, X;
+ENDSETS
+
+DATA:
+  COST = 4 5 6;
+ENDDATA
+
+MIN = @SUM(TASKS(I): COST(I) * X(I));
+@SUM(TASKS(I): X(I)) <= 12;
+@FOR(TASKS(I): X(I) >= 0);
+END
+`);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error('expected numeric range model to compile');
+    }
+
+    expect(result.model.variableNames).toEqual(['X(1)', 'X(2)', 'X(3)']);
+    expect(result.model.c.map((item) => item.toFraction(true))).toEqual(['4', '5', '6']);
+  });
+
+  it('expands single-letter SETS member ranges into primitive members', () => {
+    const result = compileCurrentLingoSource(`
+MODEL:
+SETS:
+  PRODUCTS /A..C/: PROFIT, X;
+ENDSETS
+
+DATA:
+  PROFIT = 7 8 9;
+ENDDATA
+
+MAX = @SUM(PRODUCTS(I): PROFIT(I) * X(I));
+@SUM(PRODUCTS(I): X(I)) <= 20;
+@FOR(PRODUCTS(I): X(I) >= 0);
+END
+`);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error('expected letter range model to compile');
+    }
+
+    expect(result.model.variableNames).toEqual(['X(A)', 'X(B)', 'X(C)']);
+    expect(result.model.c.map((item) => item.toFraction(true))).toEqual(['7', '8', '9']);
+  });
 });

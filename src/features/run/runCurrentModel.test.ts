@@ -56,4 +56,57 @@ c1: x1 + x2 <= 6
       ]),
     );
   });
+
+  it('returns structured infeasible and unbounded diagnostics from the solve path', async () => {
+    const infeasible = await runCurrentModel(`
+MODEL:
+MAX = X1;
+
+X1 <= 1;
+X1 >= 3;
+
+X1 >= 0;
+END
+`);
+    const unbounded = await runCurrentModel(`
+MODEL:
+MAX = X1 + X2;
+
+R1: X1 - X2 <= 1;
+
+X1 >= 0;
+X2 >= 0;
+END
+`);
+
+    expect(infeasible.status).toBe('INFEASIBLE');
+    expect(infeasible.analysisReport?.kind).toBe('infeasible');
+    expect(unbounded.status).toBe('UNBOUNDED');
+    expect(unbounded.analysisReport?.kind).toBe('unbounded');
+  });
+
+  it('solves the continuous 2d transportation model through the current compile pipeline', async () => {
+    const result = await runCurrentModel(`
+MODEL:
+SETS:
+  WH /A, B/: SUPPLY;
+  ST /1, 2/: DEMAND;
+  ROUTES(WH, ST): COST, X;
+ENDSETS
+DATA:
+  SUPPLY = 30 20;
+  DEMAND = 10 40;
+  COST = 2 3 4 1;
+ENDDATA
+MIN = @SUM(ROUTES(I, J): COST(I, J) * X(I, J));
+@FOR(WH(I): @SUM(ST(J): X(I, J)) <= SUPPLY(I));
+@FOR(ST(J): @SUM(WH(I): X(I, J)) >= DEMAND(J));
+@FOR(ROUTES(I, J): X(I, J) >= 0);
+END
+`);
+
+    expect(result.status).toBe('OPTIMAL');
+    expect(result.solveInfo?.solverName).toBe('内置单纯形求解器');
+    expect(result.analysisReport?.kind).toBe('optimal');
+  });
 });

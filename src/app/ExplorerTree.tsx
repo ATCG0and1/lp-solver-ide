@@ -263,7 +263,24 @@ function getWorkspaceLoaders() {
     return new Map<string, () => Promise<string>>();
   }
 
-  const glob = import.meta.glob('/**/*', { query: '?raw', import: 'default' });
+  // Limit browser-mode workspace hydration to authored project files. A root-wide
+  // glob causes Vite to materialize the entire repository into the build graph.
+  const glob = import.meta.glob(
+    [
+      '/src/**/*',
+      '/samples/**/*',
+      '/docs/**/*',
+      '/README.md',
+      '/index.html',
+      '/package.json',
+      '/vite.config.ts',
+      '/tsconfig*.json',
+      '!/src/**/*.test.*',
+      '!/src/**/*.spec.*',
+      '!/test-results/**',
+    ],
+    { query: '?raw', import: 'default' },
+  );
   const loaders = new Map<string, () => Promise<string>>();
 
   Object.entries(glob)

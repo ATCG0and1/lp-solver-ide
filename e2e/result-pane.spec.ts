@@ -24,8 +24,13 @@ test('shows reduced costs and shadow prices after solving the current model', as
   await page.locator('button[title="运行当前模型"]').click();
 
   await expect(page.getByText('最优', { exact: true })).toBeVisible();
-  await expect(page.getByRole('columnheader', { name: /检验数/, exact: false })).toBeVisible();
-  await expect(page.getByRole('columnheader', { name: /影子价格/, exact: false })).toBeVisible();
+  await expect(page.getByText('分析摘要', { exact: true })).toBeVisible();
+  await expect(page.getByText('灵敏度报告', { exact: true })).toBeVisible();
+  await expect(page.getByText('最终基变量', { exact: false })).toBeVisible();
+  await expect(page.getByText('变量灵敏度', { exact: true })).toBeVisible();
+  await expect(page.getByText('约束灵敏度', { exact: true })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: /检验数/, exact: false }).first()).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: /影子价格/, exact: false }).first()).toBeVisible();
   await expect(page.locator('.result-pane-shell .katex').first()).toBeVisible();
 
   const resultMathAnnotations = await page.evaluate(() =>
@@ -44,11 +49,19 @@ test('shows reduced costs and shadow prices after solving the current model', as
   expect(resultValueMathAnnotations.length).toBeGreaterThan(0);
 
   const alignment = await page.evaluate(() => {
-    const tableShells = document.querySelectorAll('.result-pane-shell .result-table-shell');
-    const variableValueCell = tableShells[0]?.querySelector(
+    const resultSections = Array.from(
+      document.querySelectorAll('.result-pane-shell .result-section'),
+    ) as HTMLElement[];
+    const variableSection = resultSections.find(
+      (section) => section.querySelector('.section-label')?.textContent?.trim() === '变量',
+    );
+    const constraintSection = resultSections.find(
+      (section) => section.querySelector('.section-label')?.textContent?.trim() === '约束',
+    );
+    const variableValueCell = variableSection?.querySelector(
       '.result-table tbody tr td:nth-child(2)',
     ) as HTMLElement | null;
-    const constraintRelationCell = tableShells[tableShells.length - 1]?.querySelector(
+    const constraintRelationCell = constraintSection?.querySelector(
       '.result-table tbody tr td:nth-child(2)',
     ) as HTMLElement | null;
 

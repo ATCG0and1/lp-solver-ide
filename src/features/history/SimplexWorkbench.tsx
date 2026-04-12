@@ -5,8 +5,10 @@ import { HistoryTimeline } from './HistoryTimeline';
 import { StepInspector } from './StepInspector';
 import { TableauView } from './TableauView';
 
+const EMPTY_HISTORY: [] = [];
+
 export function SimplexWorkbench() {
-  const history = useRunStore((state) => state.result?.history ?? []);
+  const history = useRunStore((state) => state.result?.history ?? EMPTY_HISTORY);
 
   if (history.length === 0) {
     return (

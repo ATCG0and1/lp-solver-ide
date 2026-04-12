@@ -17,4 +17,11 @@ describe('SyntaxReferencePage', () => {
     expect(markup).toContain('目标函数');
     expect(markup).toContain('集合求和');
   });
+
+  it('mentions 2d product-set transportation syntax in the syntax reference', () => {
+    const markup = renderToStaticMarkup(<SyntaxReferencePage />);
+
+    expect(markup).toContain('ROUTES(WH, ST): COST, X;');
+    expect(markup).toContain('@SUM(ROUTES(I, J): COST(I, J) * X(I, J))');
+  });
 });

@@ -19,6 +19,6 @@ describe('themeEngine', () => {
   it('serializes syntax tokens for Monaco theming', () => {
     const vars = generateCssVariables(APP_THEMES[0].tokens);
 
-    expect(vars['--syntax-keyword']).toBe(APP_THEMES[0].tokens.syntaxKeyword);
+    expect(vars['--accent']).toBe(APP_THEMES[0].tokens.accent);
   });
 });

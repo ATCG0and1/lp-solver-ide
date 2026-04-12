@@ -109,10 +109,25 @@ class LingoParser {
       return null;
     }
 
-    this.consume('SLASH', '集合定义缺少 "/"。');
-    const memberTokens = this.parseIdentifierTokens('SLASH', '集合成员列表不能为空。');
-    const members = memberTokens.map((token) => token.lexeme);
-    this.consume('SLASH', '集合成员列表缺少结束 "/"。');
+    let kind: SetDefinition['kind'] = 'primitive';
+    let members: string[] = [];
+    let memberSpans: Record<string, SourceSpan> = {};
+    let parentSetNames: string[] = [];
+    let parentSetSpans: Record<string, SourceSpan> = {};
+
+    if (this.match('LPAREN')) {
+      kind = 'product';
+      const parentSetTokens = this.parseIdentifierTokens('RPAREN', 'product set 父集合列表不能为空。');
+      parentSetNames = parentSetTokens.map((token) => token.lexeme);
+      parentSetSpans = Object.fromEntries(parentSetTokens.map((token) => [token.lexeme, token.span]));
+      this.consume('RPAREN', 'product set 父集合列表缺少结束 ")"。');
+    } else {
+      this.consume('SLASH', '集合定义缺少 "/"。');
+      const memberEntries = this.parseSetMembers('SLASH', '集合成员列表不能为空。');
+      members = memberEntries.map((entry) => entry.value);
+      memberSpans = Object.fromEntries(memberEntries.map((entry) => [entry.value, entry.span]));
+      this.consume('SLASH', '集合成员列表缺少结束 "/"。');
+    }
 
     const attributeTokens: Token[] = [];
     if (this.match('COLON')) {
@@ -125,11 +140,14 @@ class LingoParser {
 
     return {
       type: 'SetDefinition',
+      kind,
       name: nameToken.lexeme,
       members,
+      parentSetNames,
       attributes: attributeTokens.map((token) => token.lexeme),
       nameSpan: nameToken.span,
-      memberSpans: Object.fromEntries(memberTokens.map((token) => [token.lexeme, token.span])),
+      memberSpans,
+      parentSetSpans,
       attributeSpans: Object.fromEntries(
         attributeTokens.map((token) => [token.lexeme, token.span]),
       ),
@@ -226,7 +244,7 @@ class LingoParser {
     this.consume('LPAREN', '@FOR 后缺少 "("。');
     const setName = this.consume('IDENTIFIER', '@FOR 缺少集合名称。');
     this.consume('LPAREN', '集合迭代器缺少 "("。');
-    const iterator = this.consume('IDENTIFIER', '集合迭代器缺少名称。');
+    const iteratorTokens = this.parseIdentifierTokens('RPAREN', '集合迭代器缺少名称。');
     this.consume('RPAREN', '集合迭代器缺少 ")"。');
     this.consume('COLON', '@FOR 条件缺少 ":"。');
 
@@ -234,16 +252,18 @@ class LingoParser {
     this.consume('RPAREN', '@FOR 缺少结束 ")"。');
     const semicolon = this.consume('SEMICOLON', '@FOR 语句缺少 ";"。');
 
-    if (!setName || !iterator || !body) {
+    if (!setName || iteratorTokens.length === 0 || !body) {
       return null;
     }
 
     return {
       type: 'ForStatement',
       setName: setName.lexeme,
-      iterator: iterator.lexeme,
+      iterator: iteratorTokens[0].lexeme,
+      iterators: iteratorTokens.map((token) => token.lexeme),
       setSpan: setName.span,
-      iteratorSpan: iterator.span,
+      iteratorSpan: iteratorTokens[0].span,
+      iteratorSpans: iteratorTokens.map((token) => token.span),
       body,
       span: mergeSpans(atWord.span, (semicolon ?? atWord).span),
     };
@@ -442,22 +462,24 @@ class LingoParser {
     this.consume('LPAREN', '@SUM 后缺少 "("。');
     const setName = this.consume('IDENTIFIER', '@SUM 缺少集合名称。');
     this.consume('LPAREN', '@SUM 迭代器缺少 "("。');
-    const iterator = this.consume('IDENTIFIER', '@SUM 迭代器缺少名称。');
+    const iteratorTokens = this.parseIdentifierTokens('RPAREN', '@SUM 迭代器缺少名称。');
     this.consume('RPAREN', '@SUM 迭代器缺少 ")"。');
     this.consume('COLON', '@SUM 缺少 ":"。');
     const body = this.parseExpression();
     const closing = this.consume('RPAREN', '@SUM 缺少结束 ")"。');
 
-    if (!setName || !iterator || !body) {
+    if (!setName || iteratorTokens.length === 0 || !body) {
       return null;
     }
 
     return {
       type: 'SumExpr',
       setName: setName.lexeme,
-      iterator: iterator.lexeme,
+      iterator: iteratorTokens[0].lexeme,
+      iterators: iteratorTokens.map((token) => token.lexeme),
       setSpan: setName.span,
-      iteratorSpan: iterator.span,
+      iteratorSpan: iteratorTokens[0].span,
+      iteratorSpans: iteratorTokens.map((token) => token.span),
       body,
       span: mergeSpans(sumToken.span, (closing ?? setName).span),
     };
@@ -507,6 +529,50 @@ class LingoParser {
     }
 
     return identifiers;
+  }
+
+  private parseSetMembers(until: TokenType, emptyMessage: string) {
+    const members: Array<{ value: string; span: SourceSpan }> = [];
+
+    while (!this.check(until) && !this.isAtEnd()) {
+      const startToken = this.consumeSetMemberToken(emptyMessage);
+      if (!startToken) {
+        break;
+      }
+
+      if (this.match('DOT_DOT')) {
+        const endToken = this.consumeSetMemberToken('集合范围缺少结束成员。');
+        if (!endToken) {
+          break;
+        }
+
+        members.push(...this.expandSetMemberRange(startToken, endToken));
+      } else {
+        members.push({
+          value: startToken.lexeme,
+          span: startToken.span,
+        });
+      }
+
+      if (!this.match('COMMA')) {
+        break;
+      }
+    }
+
+    if (members.length === 0) {
+      this.addDiagnosticAtCurrent(emptyMessage);
+    }
+
+    return members;
+  }
+
+  private consumeSetMemberToken(message: string) {
+    if (this.check('IDENTIFIER') || this.check('NUMBER')) {
+      return this.advance();
+    }
+
+    this.addDiagnosticAtCurrent(message);
+    return null;
   }
 
   private advanceIfRelation() {
@@ -601,6 +667,22 @@ class LingoParser {
       source: 'parser',
     });
   }
+
+  private expandSetMemberRange(startToken: Token, endToken: Token) {
+    const rangeSpan = mergeSpans(startToken.span, endToken.span);
+    const numericRange = expandNumericMemberRange(startToken.lexeme, endToken.lexeme);
+    if (numericRange) {
+      return numericRange.map((value) => ({ value, span: rangeSpan }));
+    }
+
+    const letterRange = expandLetterMemberRange(startToken.lexeme, endToken.lexeme);
+    if (letterRange) {
+      return letterRange.map((value) => ({ value, span: rangeSpan }));
+    }
+
+    this.addDiagnosticAtSpan(rangeSpan, '集合范围语法仅支持整数区间或单字母区间。');
+    return [{ value: startToken.lexeme, span: startToken.span }];
+  }
 }
 
 function mergeSpans(left: SourceSpan, right: SourceSpan): SourceSpan {
@@ -610,4 +692,44 @@ function mergeSpans(left: SourceSpan, right: SourceSpan): SourceSpan {
     endLine: right.endLine,
     endColumn: right.endColumn,
   };
+}
+
+function expandNumericMemberRange(start: string, end: string) {
+  if (!/^\d+$/.test(start) || !/^\d+$/.test(end)) {
+    return null;
+  }
+
+  const startValue = Number(start);
+  const endValue = Number(end);
+  const step = startValue <= endValue ? 1 : -1;
+  const values: string[] = [];
+
+  for (let current = startValue; step > 0 ? current <= endValue : current >= endValue; current += step) {
+    values.push(String(current));
+  }
+
+  return values;
+}
+
+function expandLetterMemberRange(start: string, end: string) {
+  if (!/^[A-Za-z]$/.test(start) || !/^[A-Za-z]$/.test(end)) {
+    return null;
+  }
+
+  const startCode = start.charCodeAt(0);
+  const endCode = end.charCodeAt(0);
+  const bothUppercase = start === start.toUpperCase() && end === end.toUpperCase();
+  const bothLowercase = start === start.toLowerCase() && end === end.toLowerCase();
+  if (!bothUppercase && !bothLowercase) {
+    return null;
+  }
+
+  const step = startCode <= endCode ? 1 : -1;
+  const values: string[] = [];
+
+  for (let current = startCode; step > 0 ? current <= endCode : current >= endCode; current += step) {
+    values.push(String.fromCharCode(current));
+  }
+
+  return values;
 }

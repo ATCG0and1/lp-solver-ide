@@ -48,6 +48,50 @@ X1 >= 3;
 X1 >= 0;
 END`,
   },
+  {
+    id: 'transport-problem',
+    title: '运输问题',
+    fileName: 'transport-problem.lpi',
+    content: `MODEL:
+SETS:
+  WH /A, B/: SUPPLY;
+  ST /1, 2/: DEMAND;
+  ROUTES(WH, ST): COST, X;
+ENDSETS
+
+DATA:
+  SUPPLY = 30 20;
+  DEMAND = 10 40;
+  COST = 2 3 4 1;
+ENDDATA
+
+MIN = @SUM(ROUTES(I, J): COST(I, J) * X(I, J));
+@FOR(WH(I): @SUM(ST(J): X(I, J)) <= SUPPLY(I));
+@FOR(ST(J): @SUM(WH(I): X(I, J)) >= DEMAND(J));
+@FOR(ROUTES(I, J): X(I, J) >= 0);
+END`,
+  },
+  {
+    id: 'assignment-problem',
+    title: '指派问题',
+    fileName: 'assignment-problem.lpi',
+    content: `MODEL:
+SETS:
+  WORKERS /A, B/;
+  TASKS /1, 2/;
+  ASSIGN(WORKERS, TASKS): COST, X;
+ENDSETS
+
+DATA:
+  COST = 9 2 6 4;
+ENDDATA
+
+MIN = @SUM(ASSIGN(I, J): COST(I, J) * X(I, J));
+@FOR(WORKERS(I): @SUM(TASKS(J): X(I, J)) = 1);
+@FOR(TASKS(J): @SUM(WORKERS(I): X(I, J)) = 1);
+@FOR(ASSIGN(I, J): X(I, J) >= 0);
+END`,
+  },
 ];
 
 export function loadSampleDocument(sampleId = sampleDocuments[0]?.id) {

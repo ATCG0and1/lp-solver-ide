@@ -29,10 +29,24 @@ export function analyzeProgram(program: Program): AnalysisResult {
       continue;
     }
 
+    if (definition.kind === 'product') {
+      definition.parentSetNames.forEach((parentSetName) => {
+        if (!sets.has(parentSetName)) {
+          diagnostics.push(
+            toDiagnostic(definition.span, `product set "${definition.name}" 的父集合 "${parentSetName}" 未声明。`, 'semantic'),
+          );
+        }
+      });
+    }
+
     sets.set(definition.name, {
       name: definition.name,
+      kind: definition.kind,
       members: definition.members,
+      parentSetNames:
+        definition.kind === 'product' ? definition.parentSetNames : [definition.name],
       attributes: definition.attributes,
+      arity: definition.kind === 'product' ? definition.parentSetNames.length : 1,
       declaration: definition,
     });
 
@@ -59,11 +73,12 @@ export function analyzeProgram(program: Program): AnalysisResult {
     const setName = attributeToSet.get(assignment.target);
     if (setName) {
       const setSymbol = sets.get(setName);
-      if (setSymbol && assignment.values.length !== setSymbol.members.length) {
+      const expectedValueCount = setSymbol ? getAttributeValueCount(setSymbol, sets) : null;
+      if (setSymbol && expectedValueCount !== null && assignment.values.length !== expectedValueCount) {
         diagnostics.push(
           toDiagnostic(
             assignment.span,
-            `属性 "${assignment.target}" 的数据个数应为 ${setSymbol.members.length}。`,
+            `属性 "${assignment.target}" 的数据个数应为 ${expectedValueCount}。`,
             'semantic',
           ),
         );
@@ -164,8 +179,21 @@ function analyzeForStatement(
     return;
   }
 
+  if (statement.iterators.length !== setSymbol.arity) {
+    diagnostics.push(
+      toDiagnostic(
+        statement.span,
+        `集合 "${statement.setName}" 需要 ${setSymbol.arity} 个迭代器。`,
+        'semantic',
+      ),
+    );
+    return;
+  }
+
   const scope = new Map<string, string>();
-  scope.set(statement.iterator, statement.setName);
+  getIndexSetNames(setSymbol).forEach((setName, index) => {
+    scope.set(statement.iterators[index], setName);
+  });
   analyzeConstraint(statement.body, scope, diagnostics, symbolTable);
 }
 
@@ -253,11 +281,6 @@ function analyzeReference(
     return;
   }
 
-  if (expression.args.length !== 1) {
-    diagnostics.push(toDiagnostic(expression.span, '当前仅支持一维索引。', 'semantic'));
-    return;
-  }
-
   const setName = symbolTable.attributeToSet.get(expression.target);
   if (!setName) {
     diagnostics.push(
@@ -272,35 +295,50 @@ function analyzeReference(
     return;
   }
 
-  const [indexArg] = expression.args;
-  if (indexArg.type !== 'IdentifierExpr') {
-    diagnostics.push(toDiagnostic(indexArg.span, '索引必须是集合成员或迭代器。', 'semantic'));
+  if (expression.args.length !== setSymbol.arity) {
+    diagnostics.push(
+      toDiagnostic(
+        expression.span,
+        `属性 "${expression.target}" 需要 ${setSymbol.arity} 个索引。`,
+        'semantic',
+      ),
+    );
     return;
   }
 
-  const boundSetName = scope.get(indexArg.name);
-  if (boundSetName) {
-    if (boundSetName !== setName) {
+  const indexSetNames = getIndexSetNames(setSymbol);
+  expression.args.forEach((indexArg, index) => {
+    if (indexArg.type !== 'IdentifierExpr') {
+      diagnostics.push(toDiagnostic(indexArg.span, '索引必须是集合成员或迭代器。', 'semantic'));
+      return;
+    }
+
+    const expectedSetName = indexSetNames[index];
+    const boundSetName = scope.get(indexArg.name);
+    if (boundSetName) {
+      if (boundSetName !== expectedSetName) {
+        diagnostics.push(
+          toDiagnostic(
+            indexArg.span,
+            `迭代器 "${indexArg.name}" 不属于集合 "${expectedSetName}"。`,
+            'semantic',
+          ),
+        );
+      }
+      return;
+    }
+
+    const expectedSetSymbol = expectedSetName ? symbolTable.sets.get(expectedSetName) : null;
+    if (!expectedSetSymbol || !expectedSetSymbol.members.includes(indexArg.name)) {
       diagnostics.push(
         toDiagnostic(
           indexArg.span,
-          `迭代器 "${indexArg.name}" 不属于集合 "${setName}"。`,
+          `集合 "${expectedSetName}" 中不存在成员 "${indexArg.name}"。`,
           'semantic',
         ),
       );
     }
-    return;
-  }
-
-  if (!setSymbol.members.includes(indexArg.name)) {
-    diagnostics.push(
-      toDiagnostic(
-        indexArg.span,
-        `集合 "${setName}" 中不存在成员 "${indexArg.name}"。`,
-        'semantic',
-      ),
-    );
-  }
+  });
 }
 
 function analyzeSum(
@@ -316,9 +354,47 @@ function analyzeSum(
     return;
   }
 
+  const setSymbol = symbolTable.sets.get(expression.setName);
+  if (!setSymbol) {
+    return;
+  }
+
+  if (expression.iterators.length !== setSymbol.arity) {
+    diagnostics.push(
+      toDiagnostic(
+        expression.span,
+        `集合 "${expression.setName}" 需要 ${setSymbol.arity} 个迭代器。`,
+        'semantic',
+      ),
+    );
+    return;
+  }
+
   const nextScope = new Map(scope);
-  nextScope.set(expression.iterator, expression.setName);
+  getIndexSetNames(setSymbol).forEach((setName, index) => {
+    nextScope.set(expression.iterators[index], setName);
+  });
   analyzeExpression(expression.body, nextScope, diagnostics, symbolTable);
+}
+
+function getIndexSetNames(setSymbol: SetSymbol) {
+  return setSymbol.kind === 'product' ? setSymbol.parentSetNames : [setSymbol.name];
+}
+
+function getAttributeValueCount(
+  setSymbol: SetSymbol,
+  sets: Map<string, SetSymbol>,
+) {
+  const counts = getIndexSetNames(setSymbol).map((setName) => {
+    const targetSet = sets.get(setName);
+    return targetSet?.members.length ?? 0;
+  });
+
+  if (counts.some((count) => count === 0)) {
+    return null;
+  }
+
+  return counts.reduce((product, count) => product * count, 1);
 }
 
 function toDiagnostic(

@@ -1,0 +1,16 @@
+MODEL:
+SETS:
+  WORKERS /A, B/;
+  TASKS /1, 2/;
+  ASSIGN(WORKERS, TASKS): COST, X;
+ENDSETS
+
+DATA:
+  COST = 9 2 6 4;
+ENDDATA
+
+MIN = @SUM(ASSIGN(I, J): COST(I, J) * X(I, J));
+@FOR(WORKERS(I): @SUM(TASKS(J): X(I, J)) = 1);
+@FOR(TASKS(J): @SUM(WORKERS(I): X(I, J)) = 1);
+@FOR(ASSIGN(I, J): X(I, J) >= 0);
+END
